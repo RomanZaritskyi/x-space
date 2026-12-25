@@ -1,0 +1,54 @@
+project_id = "xspace"
+
+[api]
+enabled = true
+port = 54371
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+port = 54372
+shadow_port = 54370
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://127.0.0.1:5173"]
+enable_signup = false
+
+[functions.send-push]
+verify_jwt = false
+entrypoint = "./functions/send-push/index.js"
+import_map = "./functions/send-push/deno.json"
+
+[functions.telegram-webhook]
+verify_jwt = false
+entrypoint = "./functions/telegram-webhook/index.js"
+import_map = "./functions/telegram-webhook/deno.json"
+
+[functions.send-telegram]
+verify_jwt = false
+entrypoint = "./functions/send-telegram/index.js"
+import_map = "./functions/send-telegram/deno.json"

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f9fd" />
+  <style>
+    html { background: #f6f9fd; color-scheme: light; }
+    html[data-theme="dark"] { background: #111417; color-scheme: dark; }
+  </style>
+  <script>
+    (function () {
+      var choice
+      try { choice = localStorage.getItem('xspace-theme') } catch (error) {}
+      var dark = choice === 'dark' || (choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#111417' : '#f6f9fd'
+    })()
+  </script>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>X-space — Сімейний календар</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

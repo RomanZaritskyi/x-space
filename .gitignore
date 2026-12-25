@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.wrangler/
+supabase/.temp/
+supabase/.branches/
+.xspace-local.env
+/local.env
+!.env.production.example
+/xspace-local.env

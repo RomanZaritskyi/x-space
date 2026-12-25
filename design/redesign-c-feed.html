@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-space · Варіант C «Щоденник днів»</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --mist:#e7edee; --sheet:#fbfdfd; --ink:#122529; --muted:#47595f; --rule:#c3d0d3;
+  --petrol:#0f3d46; --citron:#e9f26a; --pencil:#a3205a;
+  --dad:#1f46b0; --dad-wash:#e3e9fb; --mom:#963b00; --mom-wash:#fbe9dc;
+  --read:"Literata","Bitstream Charter","Charter","Noto Serif",Georgia,serif;
+  --ui:"Commissioner","Noto Sans","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#cfdadd;color:var(--ink);font:15px/1.5 var(--ui)}
+.page{max-width:1260px;margin:0 auto;padding:24px}
+.page>header h1{font:600 clamp(28px,6vw,42px)/1.1 var(--read);margin:0 0 8px}
+.page>header p{max-width:64ch;margin:0}
+h2.sec{font:600 22px/1.2 var(--read);margin:40px 0 12px}
+.scroller{overflow-x:auto;max-width:100%;padding:4px}
+.states{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+figure{margin:0;width:375px;max-width:100%}
+figcaption{font-weight:700;margin-bottom:8px}
+.frame{background:var(--mist);box-shadow:0 0 0 1px #8ea1a6,0 18px 40px -24px #0b2a31;overflow:hidden;position:relative}
+.phone{width:375px;max-width:100%;height:812px;border-radius:28px}
+.desk{width:1200px;height:860px;border-radius:14px}
+.short{height:600px}
+
+.app{container:app/size;position:absolute;inset:0}
+.shell{display:flex;flex-direction:column;height:100%;background:var(--mist)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.65}
+:focus-visible{outline:3px solid var(--pencil);outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--petrol);background:transparent;font-weight:600;color:var(--petrol)}
+.btn.primary{background:var(--petrol);color:#fff}
+.link{min-height:44px;padding:8px 4px;border:0;background:none;color:var(--petrol);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;border-bottom:1px solid var(--rule)}
+.brand{font:700 18px var(--read);display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;display:inline-block;background:var(--dad);border-radius:50%}
+.brand i+i{background:var(--mom);border-radius:2px;margin-left:-5px}
+.who{display:flex;align-items:center;gap:10px;color:var(--muted);min-width:0}
+.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.feed{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:thin;padding:0 0 24px}
+.earlier{display:flex;justify-content:center;border-bottom:1px dashed var(--rule)}
+.weekhead{display:flex;align-items:center;gap:12px;margin:28px 16px 4px;font-weight:700;color:var(--muted);font-size:13px}
+.weekhead::after{content:"";flex:1;border-top:2px dotted var(--rule)}
+
+.entry{position:relative;padding:12px 16px 6px;border-bottom:1px solid var(--rule)}
+.entry.today{background:var(--sheet);border-bottom:2px solid var(--petrol);padding-top:14px}
+.entry.past{color:var(--muted)}
+.dhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;min-height:44px}
+.date{margin:0;font:600 14px/1.4 var(--ui);color:var(--muted)}
+.date b{font:600 18px/1.25 var(--read);color:var(--ink);margin-right:8px}
+.addc{display:flex;gap:10px;margin-left:auto}
+.addc .link{min-width:44px}
+.next{margin:4px 0 0;font:600 14px/1.5 var(--ui);color:var(--ink)}
+.lbl{font:700 14px var(--ui);display:block}
+.mark{background:linear-gradient(177deg,transparent 46%,var(--citron) 48%,var(--citron) 92%,transparent 94%);padding:0 6px;margin:0 -6px}
+.today .date b{font-size:24px}
+.say{font-family:var(--read);font-size:19px;line-height:1.4;margin:0}
+.say p{margin:0;padding:1px 0}
+.today .say{font-size:22px;line-height:1.35}
+.today .say p{padding:3px 0}
+.today .name{gap:.3em;padding-inline:8px}
+.tomorrow .say{font-size:21px}
+.nw{white-space:nowrap}
+
+.name{display:inline-flex;align-items:center;gap:.4em;min-height:44px;max-width:100%;padding:2px 10px;border:1px solid currentColor;border-bottom-width:3px;border-radius:9px;font-family:var(--read);font-weight:700;line-height:1.15;text-align:left;vertical-align:middle;overflow-wrap:anywhere;white-space:normal;transition:transform .12s}
+button.name:hover{transform:translateY(-1px)}
+button.name:active{transform:translateY(1px);border-bottom-width:1px}
+button.name::after{content:"";flex:none;width:.34em;height:.34em;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-.1em) rotate(45deg);margin-left:.1em}
+.name[aria-expanded=true]{outline:2px solid var(--petrol);outline-offset:2px}
+.p1{color:var(--dad);background:var(--dad-wash)}
+.p2{color:var(--mom);background:var(--mom-wash)}
+.sh{display:inline-block;flex:none;width:.55em;height:.55em;background:currentColor}
+.p1>.sh,.sh.s1{border-radius:50%}
+.sh.s1{background:var(--dad)}
+.sh.s2{background:var(--mom);border-radius:1px}
+
+.changed{margin:8px 0 0;padding:4px 0 0 12px;border-left:3px solid var(--pencil);font-size:14px}
+.changed strong{color:var(--pencil)}
+.changed .link{color:var(--pencil);display:block}
+
+.picker{margin:10px 0 4px;padding:14px;background:var(--sheet);border:1.5px solid var(--petrol);border-radius:14px;animation:open .18s ease-out;font-family:var(--ui)}
+.today .picker{background:var(--mist)}
+.picker h3{margin:0 0 8px;font-size:14px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{min-height:44px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--rule);background:var(--sheet);font-weight:600;display:inline-flex;align-items:center;gap:8px;overflow-wrap:anywhere;text-align:left}
+.choice[aria-pressed=true]{border-color:var(--petrol);background:var(--petrol);color:#fff}
+.choice[aria-pressed=true] .sh{background:#fff}
+.result{margin:12px 0;font:17px/1.5 var(--read);border-top:1px dashed var(--rule);padding-top:10px}
+.result p{margin:0}
+.result mark{background:var(--citron);color:var(--ink);padding:0 3px}
+.result small{display:block;font:14px/1.4 var(--ui);margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.err{margin:10px 0;padding:10px 12px;border:1.5px solid var(--pencil);border-radius:10px;color:var(--pencil);font-weight:600;background:#fff}
+
+.notes{margin-top:8px}
+.talk{list-style:none;margin:4px 0;padding:0}
+.talk li{position:relative;padding:8px 0 4px 14px;border-left:2px solid var(--rule)}
+.talk li.fresh{border-left:4px solid var(--petrol)}
+.talk .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.talk .meta b{display:inline-flex;align-items:center;gap:6px}
+.talk .meta b.a1{color:var(--dad)}.talk .meta b.a2{color:var(--mom)}
+.talk .body{margin:2px 0;font:16px/1.5 var(--read);color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.talk .quote{font-size:13px;color:var(--muted);margin:2px 0;font-style:italic}
+.receipt{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:13px;color:var(--muted)}
+.receipt .btn{font-size:14px;margin-top:4px}
+.dots{min-width:44px;min-height:44px;margin-left:auto;border:0;background:none;font-weight:800;letter-spacing:1px}
+.meta .dots{margin-top:-10px;margin-bottom:-10px}
+textarea{width:100%;min-height:80px;padding:10px 12px;border:1.5px solid var(--muted);border-radius:10px;background:#fff;font-size:16px;resize:vertical}
+
+.feed{order:1}.toast{order:2}.dock{order:3}
+.dock{border-top:2px solid var(--petrol);background:var(--sheet);padding:0 4px 2px}
+.dockbar{display:flex;align-items:center;gap:0}
+.arrow{width:44px;height:44px;border:0;background:none;font:600 22px var(--read)}
+.range{width:62px;text-align:center;font-weight:700;font-size:12px;line-height:1.25}
+.dockbar .btn{font-size:13px;padding:4px 8px;white-space:nowrap}
+.dockbar [data-act=today]{margin-left:auto;margin-right:4px}
+.dockbar [data-act=multi]{margin-left:auto}
+.dockbar [data-act=today]:not([hidden])+[data-act=multi]{margin-left:0}
+[hidden]{display:none!important}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;height:48px;padding:0;border:1.5px solid transparent;border-radius:9px;background:none;font-size:11px;line-height:1.2}
+.cell b{font:700 14px var(--read)}
+.cell.wk{background:var(--mist)}
+.cell.now b{background:var(--citron);padding:0 3px;border-radius:3px}
+.cell.sel{border-color:var(--petrol)}
+.cell .pair{display:flex;gap:3px}
+.cell .sh,.key .sh{width:13px;height:13px}
+.cell .sh.s2,.key .sh.s2{width:12px;height:12px;background:none;border:3.5px solid var(--mom);border-radius:1px}
+.flags{display:flex;gap:4px;height:11px;line-height:11px;font-size:10px;font-weight:800;color:var(--muted)}
+.flags span{display:inline-flex;align-items:center;gap:1px}
+.flags em{font-style:normal;color:var(--pencil)}
+.bub{width:10px;height:10px;fill:currentColor}
+.key{display:flex;justify-content:space-between;gap:6px;font-size:11px;line-height:14px;color:var(--muted);padding:0 2px;white-space:nowrap}
+.key{padding-inline:12px}
+.key span{display:inline-flex;gap:4px;align-items:center;min-width:0}
+.key .nm{overflow:hidden;text-overflow:ellipsis;max-width:80px;display:inline-block}
+.key .sh{width:10px;height:10px}
+.key .sh.s2{width:10px;height:10px;border-width:3px}
+
+.toast{display:flex;align-items:center;gap:10px;padding:4px 8px 4px 16px;background:var(--ink);color:#fff;font-size:14px;animation:open .2s ease-out}
+.toast span{flex:1}
+.toast button{min-height:44px;min-width:44px;background:none;border:0;color:var(--citron);font-weight:700}
+.toast button:focus-visible,.toast:focus-visible{outline-color:var(--citron)}
+
+.veil{position:absolute;inset:0;background:#0b2226a8;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{width:100%;max-width:560px;max-height:94%;overflow:auto;background:var(--sheet);border-radius:20px 20px 0 0;padding:8px 16px 20px;animation:open .2s ease-out}
+.sheet>.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sheet h2{font:600 22px var(--read);margin:8px 0}
+.sheet h3{font:600 17px var(--read);margin:20px 0 4px;border-bottom:1px solid var(--rule)}
+.sentence{font:22px/2.5 var(--read);margin:4px 0}
+.sentence select,.sentence input{min-height:44px;max-width:100%;border:1px solid var(--petrol);border-bottom-width:3px;border-radius:9px;background:var(--mist);font:700 18px var(--read);padding:2px 8px;cursor:pointer}
+.sentence select.p1{background:var(--dad-wash);border-color:var(--dad)}
+.sentence select.p2{background:var(--mom-wash);border-color:var(--mom)}
+.preview{list-style:none;padding:0;margin:8px 0 14px;max-height:220px;overflow:auto;border-block:1px solid var(--rule)}
+.preview li{padding:6px 0;border-bottom:1px dashed var(--rule);font-size:14px}
+.preview li:last-child{border:0}
+.preview mark{background:var(--citron);color:var(--ink);padding:0 3px}
+.tell{margin:8px 0;font:14px/1.4 var(--ui);color:var(--muted)}
+.hist summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 17px var(--read);border-bottom:1px solid var(--rule);gap:8px}
+.hist summary::before{content:'▸'}
+.hist[open] summary::before{content:'▾'}
+.status{font-size:13px;color:var(--muted)}
+.log{padding:8px 0;border-bottom:1px dashed var(--rule)}
+.log p{margin:0}
+.field{display:block;margin:8px 0;font-weight:600}
+.field input[type=time],.field input[type=email],.field input[type=password]{display:block;width:100%;min-height:46px;border:1.5px solid var(--muted);border-radius:10px;padding:8px 12px;background:#fff;font-size:16px}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px}
+.tick input{width:22px;height:22px;accent-color:var(--petrol)}
+
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:28px}
+.center h2{font:600 26px/1.2 var(--read);margin:0}
+.center p{margin:0}
+.ghost{height:44px;border-radius:9px;background:#c9d6d9;animation:pulse 1.2s ease-in-out infinite alternate}
+
+@keyframes open{from{transform:translateY(8px)}}
+@keyframes pulse{to{opacity:.45}}
+
+@container app (min-width:900px){
+  .top{padding:10px 40px}
+  .feed,.toast,.dock{order:0}
+  .next{display:none}
+  .dock{border-top:0;border-bottom:2px solid var(--petrol);padding:8px 40px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 28px;align-items:center}
+  .dockbar{flex-wrap:wrap;width:250px}
+  .dockbar .btn{margin:0}
+  .key{grid-column:1/-1;padding:0;justify-content:flex-start;gap:20px}
+  .cell{flex-direction:row;justify-content:center;gap:8px;min-height:52px;font-size:13px}
+  .feed{padding:0 40px 40px;background:linear-gradient(90deg,transparent 215px,#a3205a55 215px,#a3205a55 217px,transparent 217px)}
+  .entry{display:grid;grid-template-columns:170px minmax(0,1fr) 380px;column-gap:28px;align-items:start;padding:24px 0}
+  .entry.today{padding:30px 16px;margin:0 -16px;background:linear-gradient(90deg,transparent 191px,#a3205a55 191px,#a3205a55 193px,transparent 193px) var(--sheet)}
+  .entry>.dhead{grid-column:1;grid-row:1;display:block}
+  .date b{display:block}
+  .addc{flex-direction:column;align-items:flex-start;gap:0}
+  .entry>.main{grid-column:2;grid-row:1}
+  .entry>.notes{grid-column:3;grid-row:1;margin:0}
+  .today .say{font-size:36px}
+  .weekhead{margin-inline:0}
+  .veil{align-items:center}
+  .sheet{border-radius:20px;padding:16px 28px 24px}
+  .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);border-radius:12px;z-index:4;width:max-content;max-width:90%}
+}
+@media(max-width:600px){
+  .page{padding:16px 0}
+  .page>header,h2.sec,figcaption{padding-inline:16px}
+  .phone{border-radius:0}
+  .scroller{padding:4px 0}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>Варіант C «Щоденник днів»</h1>
+  <p>Один потік днів, де графік читається реченнями: хто відвозить, хто забирає, що про цей день написали і чи змінювали його. Щоб змінити, натискаєш ім'я просто в реченні, без форми й окремої сторінки. Тиждень завжди під пальцем у покажчику знизу.</p>
+</header>
+
+<h2 class="sec">Живий прототип, 375 × 812</h2>
+<div class="scroller"><div class="frame phone" id="live"></div></div>
+
+<h2 class="sec">Комп'ютер, 1200px (теж живий)</h2>
+<p style="margin:0 0 8px;padding-inline:4px">Дата стоїть на полях зліва, речення посередині, коментарі справа поруч зі своїм днем.</p>
+<div class="scroller" tabindex="0" role="region" aria-label="Макет для комп'ютера, прокручується вбік"><div class="frame desk" id="wide"></div></div>
+
+<h2 class="sec">Стани</h2>
+<div class="states" id="states"></div>
+</div>
+
+<script>
+(()=>{
+const WD=['нд','пн','вт','ср','чт','пт','сб'];
+const WDL=['неділя','понеділок','вівторок','середа','четвер',"п'ятниця",'субота'];
+const MON=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const D=s=>new Date(s+'T00:00:00Z');
+const add=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dow=s=>D(s).getUTCDay();
+const num=s=>D(s).getUTCDate();
+const long=s=>num(s)+' '+MON[D(s).getUTCMonth()];
+const short=s=>WD[dow(s)]+' '+long(s);
+const monday=s=>add(s,-((dow(s)+6)%7));
+const diff=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const isWeekend=s=>dow(s)===0||dow(s)===6;
+const range=(a,b)=>D(a).getUTCMonth()===D(b).getUTCMonth()?num(a)+' – '+long(b):long(a)+' – '+long(b);
+const cycle=['12','22','21','11','12','22','22','21','11','12','22','21','11','11'];
+const base=d=>cycle[((diff('2026-12-21',d)%14)+14)%14].split('').map(Number);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function createApp(host,opt={}){
+  const names=opt.names||{1:'Тато',2:'Мама'};
+  const me=1,other=3-me;
+  const TODAY=opt.today||'2026-12-25';
+  const S={
+    over:{'2026-12-29':[1,2]},
+    log:[{who:1,at:'24 грудня',changes:[{d:'2026-12-29',b:[1,1],a:[1,2]}]}],
+    comments:opt.noComments?{}:{'2026-12-25':[
+      {id:1,a:1,t:'13:05',text:'Форма в синьому рюкзаку.',read:'13:20'},
+      {id:2,a:2,t:'14:10',text:'Сьогодні заберу о 17:30, буде тренування.',read:null}]},
+    past:false,week:monday(TODAY),sel:TODAY,pick:null,open:{},draft:{},reply:{},edit:null,menu:null,sheet:null,
+    toast:null,sending:{},sendFail:{},reading:null,readFail:null,hist:false,saving:false,fail:false,reminder:true,time:'20:00',note:'',...(opt.state||{})
+  };
+  const app=document.createElement('div');app.className='app';host.appendChild(app);
+  let nextId=10;
+
+  const get=d=>S.over[d]||base(d);
+  const sh=p=>`<i class="sh s${p}" aria-hidden="true"></i>`;
+  const tag=p=>`<span class="name p${p}"><i class="sh" aria-hidden="true"></i>${esc(names[p])}</span>`;
+  const isChanged=d=>String(get(d))!==String(base(d));
+
+  function token(days,half,p,context){
+    const key=days[0]+':'+half;
+    const open=S.pick&&S.pick.key===key;
+    return `<button class="name p${p}" data-act="pick" data-key="t${key}" data-days="${days}" data-half="${half}" aria-expanded="${!!open}" aria-label="${esc(context)}: ${esc(names[p])}. Змінити"><i class="sh" aria-hidden="true"></i>${esc(names[p])}</button>`;
+  }
+
+  function outcome(part,parent,d){
+    if(parent===0)return base(d);
+    const o=3-parent;
+    return part==='morning'?[parent,o]:part==='evening'?[o,parent]:[parent,parent];
+  }
+
+  function sentenceFor(d,pair){
+    if(isWeekend(d))return pair[0]===pair[1]?`з дитиною — <b>${esc(names[pair[0]])}</b>`:`зранку <b>${esc(names[pair[0]])}</b>, увечері <b>${esc(names[pair[1]])}</b>`;
+    return `зранку відвозить <b>${esc(names[pair[0]])}</b>, увечері забирає <b>${esc(names[pair[1]])}</b>`;
+  }
+
+  const tells=()=>`${esc(names[other])} отримає сповіщення.`;
+  const marked=(d,b,a)=>{
+    const m=(j,h)=>a[j]!==b[j]?'<mark>'+h+'</mark>':h,n=j=>`<b>${esc(names[a[j]])}</b>`;
+    if(isWeekend(d))return a[0]===a[1]?(String(a)!==String(b)?'<mark>':'')+'з дитиною — '+n(0)+(String(a)!==String(b)?'</mark>':''):m(0,'зранку '+n(0))+', '+m(1,'увечері '+n(1));
+    return m(0,'зранку відвозить '+n(0))+', '+m(1,'увечері забирає '+n(1));
+  };
+  function picker(){
+    const k=S.pick,i=k.half==='evening'?1:0;
+    const title=k.restore?'Повернути звичний графік, '+short(k.days[0])+'?':k.half==='all'?(k.days.length>1?'Вихідні: з ким дитина?':short(k.days[0])+': з ким дитина?'):k.half==='morning'?(isWeekend(k.days[0])?short(k.days[0])+', зранку: з ким дитина?':'Зранку, '+short(k.days[0])+': хто відвозить?'):(isWeekend(k.days[0])?short(k.days[0])+', увечері: з ким дитина?':'Увечері, '+short(k.days[0])+': хто забирає?');
+    const part=k.whole?'all':k.half;
+    const results=k.days.map(d=>[d,get(d),outcome(part,k.value,d)]);
+    const same=results.every(r=>String(r[1])===String(r[2]));
+    const flips=part!=='all'&&k.value!==0&&results.some(r=>r[1][1-i]!==r[2][1-i]);
+    const choice=(v,label,icon)=>`<button class="choice" data-act="value" data-v="${v}" data-key="v${v}" aria-pressed="${k.value===v}" ${S.saving?'disabled':''}>${icon}${label}</button>`;
+    let res=results.map(([d,b,a])=>{
+      if(isWeekend(d)||k.days.length>1)return `<p>${esc(short(d))}: ${sentenceFor(d,a)}.</p>`;
+      const line=(j,text)=>`<p>${a[j]!==b[j]?'<mark>':''}${text} <b>${esc(names[a[j]])}</b>.${a[j]!==b[j]?'</mark>':''}</p>`;
+      return line(0,'Зранку відвозить')+line(1,'Увечері забирає');
+    }).join('');
+    if(flips)res+=`<small>${i?'Ранок':'Вечір'} теж зміниться: коли міняєш одну половину дня, друга переходить до іншого з батьків.</small>`;
+    if(same)res+=`<small>Зараз уже так. Зберігати нічого.</small>`;
+    return `<div class="picker" role="group" aria-label="${esc(title)}">
+      <h3>${esc(title)}</h3>
+      <div class="choices">${choice(1,esc(names[1]),sh(1))}${choice(2,esc(names[2]),sh(2))}${choice(0,'Звичний графік','')}</div>
+      <div class="result" role="status"><span class="sr">Вийде: </span>${res}</div>
+      ${flips&&k.value?`<button class="link" data-act="whole" data-key="whole">Натомість увесь день: ${esc(names[k.value])}</button>`:''}
+      ${k.whole&&k.value?`<p style="margin:0 0 8px">Обрано увесь день.</p>`:''}
+      ${S.fail?`<p class="err" role="alert">Не вдалося зберегти. Нічого не змінилося. Перевір інтернет і спробуй ще раз.</p>`:''}
+      ${same?'':`<p class="tell">Після збереження ${tells()}</p>`}
+      <div class="row"><button class="btn primary" data-act="save" data-key="save" ${same||S.saving?'disabled':''}>${S.saving?'Зберігаємо…':S.fail?'Спробувати ще раз':'Зберегти'}</button>
+      <button class="btn" data-act="close-pick" data-key="cancel" ${S.saving?'disabled':''}>Не міняти</button></div></div>`;
+  }
+
+  function changedNote(d){
+    if(!isChanged(d))return'';
+    const b=base(d),a=get(d);
+    const e=S.log.find(x=>x.changes.some(c=>c.d===d));
+    const was=[];
+    if(isWeekend(d))was.push('з дитиною — '+(b[0]===b[1]?names[b[0]]:names[b[0]]+', потім '+names[b[1]]));
+    else{if(a[0]!==b[0])was.push('зранку відвозить '+names[b[0]]);if(a[1]!==b[1])was.push('увечері забирає '+names[b[1]]);}
+    return `<div class="changed"><strong>✎ Змінено вручну</strong>${e?` · ${esc(names[e.who])}, ${e.at}`:''}${isWeekend(d)?' · '+short(d):''}<br>Звично: ${esc(was.join(', '))}.
+      <button class="link" data-act="restore" data-d="${d}" data-key="r${d}" aria-expanded="${!!(S.pick&&S.pick.restore&&S.pick.days[0]===d)}">Повернути звичний графік</button></div>`;
+  }
+
+  function comment(c,d,list){
+    const mine=c.a===me,q=c.reply&&list.find(x=>x.id===c.reply);
+    const editing=S.edit&&S.edit.id===c.id;
+    return `<li class="${!mine&&!c.read?'fresh':''}">
+      <div class="meta"><b class="a${c.a}">${sh(c.a)}${esc(names[c.a])}</b><span>${c.t}${c.edited?' · змінено':''}</span>
+        <button class="dots" data-act="menu" data-id="${c.id}" data-key="m${c.id}" aria-expanded="${S.menu===c.id}" aria-label="Дії з коментарем від ${esc(names[c.a])}, ${c.t}">•••</button></div>
+      ${c.reply?`<p class="quote">У відповідь: ${q?esc(q.text):'коментар видалено'}</p>`:''}
+      ${editing?`<textarea data-input="edit" data-key="edit" aria-label="Текст коментаря" maxlength="2000">${esc(S.edit.text)}</textarea><div class="row"><button class="btn primary" data-act="edit-save" data-d="${d}" data-key="es">Зберегти</button><button class="link" data-act="edit-cancel" data-key="ec">Скасувати</button></div>`:`<p class="body">${esc(c.text)}</p>`}
+      <div class="receipt">${c.read?`<span>✓ Прочитано · ${c.read}</span>`:mine?`<span>Чекає на підтвердження</span>`:`<button class="btn" data-act="read" data-d="${d}" data-id="${c.id}" data-key="read${c.id}" ${S.reading===c.id?'disabled':''}>${S.reading===c.id?'Зберігаємо…':S.readFail===c.id?'Спробувати ще раз':'✓ Позначити прочитаним'}</button>`}</div>
+      ${S.readFail===c.id?`<p class="err" role="alert">Не вдалося зберегти «Прочитано». Перевір інтернет.</p>`:''}
+      ${S.menu===c.id?`<div class="row"><button class="link" data-act="reply" data-d="${d}" data-id="${c.id}" data-key="rep">Відповісти</button>${mine?`<button class="link" data-act="edit" data-d="${d}" data-id="${c.id}" data-key="ed">Редагувати</button><button class="link" data-act="del" data-d="${d}" data-id="${c.id}" data-key="del">Видалити</button>`:''}</div>`:''}
+    </li>`;
+  }
+
+  function talk(d,isToday,label,solo){
+    const list=S.comments[d]||[];
+    const open=S.open[d],writing=S.draft[d]!==undefined,busy=S.sending[d];
+    let shown=[];
+    if(open)shown=list;
+    else if(isToday){shown=list.filter(c=>c.a!==me&&!c.read);if(!shown.length)shown=list.slice(-1);}
+    else shown=list.filter(c=>c.a!==me&&!c.read);
+    const hidden=list.length-shown.length;
+    const rep=S.reply[d]&&list.find(c=>c.id===S.reply[d]);
+    const n=list.length,word=n===1?'коментар':n<5?'коментарі':'коментарів';
+    const prefix=label?label+': ':'';
+    const more=hidden?`<button class="link" data-act="open" data-d="${d}" data-key="o${d}">${prefix}${isToday?'Уся розмова ('+n+')':n+' '+word}</button>`:'';
+    const shut=open&&n>2?`<button class="link" data-act="shut" data-d="${d}" data-key="o${d}">Згорнути</button>`:'';
+    const write=`<button class="link" data-act="write" data-d="${d}" data-key="w${d}" aria-label="${n?'Дописати':'Коментар'}, ${esc(short(d))}">+ ${label?(shown.length?label:label==='Субота'?'Сб':'Нд'):(n?'Дописати':'Коментар')}</button>`;
+    const list_=shown.length?`<ul class="talk" aria-label="Коментарі, ${esc(long(d))}">${shown.map(c=>comment(c,d,list)).join('')}</ul>`:'';
+    if(writing)return {head:'',body:`${list_}${rep?`<p class="quote" style="margin:4px 0">Відповідь на: ${esc(rep.text)}</p>`:''}<textarea data-input="draft" data-d="${d}" data-key="d${d}" aria-label="Новий коментар, ${esc(long(d))}" maxlength="2000" placeholder="Напиши про цей день" ${busy?'disabled':''}>${esc(S.draft[d])}</textarea>
+      ${S.sendFail[d]?`<p class="err" role="alert">Не вдалося додати коментар. Текст лишився, спробуй ще раз.</p>`:''}
+      <div class="row"><button class="btn primary" data-act="send" data-d="${d}" data-key="s${d}" ${S.draft[d].trim()&&!busy?'':'disabled'}>${busy?'Надсилаємо…':S.sendFail[d]?'Спробувати ще раз':'Додати коментар'}</button><button class="link" data-act="unwrite" data-d="${d}" data-key="u${d}" ${busy?'disabled':''}>Скасувати</button></div>`};
+    if(!shown.length&&!solo)return {head:more+write,body:''};
+    return {head:'',body:`${list_}<div class="row">${more}${shut}${write}</div>`};
+  }
+
+  function entry(days){
+    const d=days[0],we=isWeekend(d),today=days.includes(TODAY),past=days[days.length-1]<TODAY,tom=days.includes(add(TODAY,1)),split=today&&days.length>1;
+    const head=split?'Вихідні':today?'Сьогодні':tom?(days.length>1?'Вихідні':'Завтра'):'';
+    const cap=x=>x[0].toUpperCase()+x.slice(1);
+    const title=`<span class="${today?'mark':''}">${head||(days.length>1?'Вихідні':cap(WDL[dow(d)]))}</span>`;
+    const dateline=`<b>${title}</b> ${days.length>1?range(d,days[1]):head?WDL[dow(d)]+', '+long(d):long(d)}`;
+    const dayName=x=>x===TODAY?'Сьогодні':x===add(TODAY,1)?'Завтра':x===add(TODAY,-1)?'Вчора':cap(WDL[dow(x)]);
+    let say='';
+    if(we){
+      const uniform=!split&&new Set(days.flatMap(get)).size===1;
+      if(uniform)say=`<p><span class="nw">З дитиною —</span> ${token(days,'all',get(d)[0],'З дитиною '+range(d,days[days.length-1]))}.</p>`;
+      else say=days.map(x=>{const a=get(x),w=dayName(x),lead=split?`<span class="lbl">${w}</span> `:w+': ';return a[0]===a[1]?`<p>${lead}<span class="nw">з дитиною —</span> ${token([x],'all',a[0],w)}.</p>`:`<p>${lead}зранку ${token([x],'morning',a[0],w+' зранку')}, увечері ${token([x],'evening',a[1],w+' увечері')}.</p>`}).join('');
+    }else{
+      const a=get(d);
+      say=past?`<p>Зранку до школи: ${token([d],'morning',a[0],'Зранку, '+long(d))}.</p><p>Увечері зі школи: ${token([d],'evening',a[1],'Увечері, '+long(d))}.</p>`
+        :`<p><span class="nw">Зранку відвозить</span> ${token([d],'morning',a[0],'Зранку відвозить, '+long(d))}.</p><p><span class="nw">Увечері забирає</span> ${token([d],'evening',a[1],'Увечері забирає, '+long(d))}.</p>`;
+    }
+    let next='';
+    if(today&&!split){const t=add(TODAY,1),a=get(t);next=`<p class="next">Завтра, ${WD[dow(t)]} ${num(t)}: ${sentenceFor(t,a)}.</p>`;}
+    const mine=S.pick&&days.includes(S.pick.days[0]),pick=mine?picker():'';
+    const talks=days.map(x=>talk(x,x===TODAY,days.length>1?(dow(x)===6?'Субота':'Неділя'):'',today&&days.length===1));
+    const adds=talks.map(t=>t.head).join(''),body=talks.map(t=>t.body).join('');
+    return `<article class="entry ${today?'today':''} ${tom?'tomorrow':''} ${past?'past':''}" data-days="${days}" aria-label="${esc(days.map(short).join(', '))}">
+      <div class="dhead"><h2 class="date">${dateline}</h2>${adds?`<div class="addc">${adds}</div>`:''}</div>
+      <div class="main"><div class="say">${say}</div>${next}${mine&&!S.pick.restore?pick:''}${days.map(changedNote).join('')}${mine&&S.pick.restore?pick:''}</div>
+      ${body?`<div class="notes">${body}</div>`:''}
+    </article>`;
+  }
+
+  function feed(){
+    let start=TODAY;
+    if(S.past)start=S.week<monday(TODAY)?S.week:monday(TODAY);
+    const sunday=x=>add(monday(x),6);
+    let end=sunday(add(TODAY,7));
+    if(sunday(S.week)>end)end=sunday(S.week);
+    let html=`<div class="earlier"><button class="link" data-act="past" data-key="past" aria-expanded="${S.past}">${S.past?'Сховати минулі дні':'↑ Минулі дні цього тижня'}</button></div>`;
+    for(let d=start;d<=end;d=add(d,1)){
+      if(dow(d)===1&&d!==start){const w=diff(monday(TODAY),d)/7;html+=`<div class="weekhead">${w===0?'Цей тиждень':w===1?'Наступний тиждень':'Тиждень '+range(d,add(d,6))}</div>`;}
+      if(dow(d)===6&&add(d,1)<=end){html+=entry([d,add(d,1)]);d=add(d,1);}else html+=entry([d]);
+    }
+    return html+`<div class="earlier" style="border:0"><button class="link" data-act="more" data-key="more">Ще тиждень ↓</button></div>`;
+  }
+
+  function dock(){
+    const days=[0,1,2,3,4,5,6].map(i=>add(S.week,i));
+    const sm=x=>num(x)+' '+MON[D(x).getUTCMonth()].slice(0,3);
+    const bub='<svg class="bub" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1h8v6H5L2 9.5V7H1z"/></svg>';
+    return `<div class="dockbar"><button class="arrow" data-act="week" data-n="-7" data-key="prev" aria-label="Попередній тиждень">‹</button>
+      <span class="range" aria-live="polite">${sm(days[0])} –<br>${sm(days[6])}</span>
+      <button class="arrow" data-act="week" data-n="7" data-key="next" aria-label="Наступний тиждень">›</button>
+      <button class="btn" data-act="today" data-key="today" ${S.week===monday(TODAY)&&!S.away?'hidden':''}>Сьогодні</button>
+      <button class="btn" data-act="multi" data-key="multi">Кілька днів</button></div>
+      <nav class="week" aria-label="Покажчик тижня">${days.map(d=>{const a=get(d),n=(S.comments[d]||[]).length,ch=isChanged(d);
+        return `<button class="cell ${isWeekend(d)?'wk':''} ${d===TODAY?'now':''} ${d===S.sel?'sel':''}" data-act="go" data-d="${d}" data-key="c${d}" ${d===TODAY?'aria-current="date"':''} aria-label="${esc(short(d)+': зранку '+names[a[0]]+', увечері '+names[a[1]]+(n?', коментарів: '+n:'')+(ch?', змінено вручну':''))}">
+        <span>${WD[dow(d)]} <b>${num(d)}</b></span><span class="pair">${sh(a[0])}${sh(a[1])}</span><span class="flags">${n?`<span>${bub}${n}</span>`:''}${ch?'<em>✎</em>':''}</span></button>`}).join('')}</nav>
+      <div class="key"><span>${sh(1)}<span class="nm">${esc(names[1])}</span></span><span>${sh(2)}<span class="nm">${esc(names[2])}</span></span><span>ранок | вечір</span><span>✎ змінено</span></div>`;
+  }
+
+  const plural=n=>n%10===1&&n%100!==11?'день':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'дні':'днів';
+  function affected(m){
+    const out=[];
+    if(!m.from||!m.to||m.to<m.from||diff(m.from,m.to)>365)return null;
+    for(let d=m.from;d<=m.to;d=add(d,1))out.push([d,get(d),outcome(m.part,m.v,d)]);
+    return out;
+  }
+
+  function multiSheet(){
+    const m=S.sheet,chosen=m.v!==null,list=affected(m),changes=chosen&&list?list.filter(r=>String(r[1])!==String(r[2])):[];
+    const still=chosen&&list?list.filter(r=>String(r[1])===String(r[2])):[];
+    const opt_=(v,l,c)=>`<option value="${v}" ${String(c)===String(v)?'selected':''}>${esc(l)}</option>`;
+    const n=changes.length;
+    const from=`<input type="date" data-field="from" data-key="from" value="${m.from}" aria-label="З якого дня">`;
+    const to=`<input type="date" data-field="to" data-key="to" value="${m.to}" min="${m.from}" aria-label="По який день">`;
+    const who=`<select class="${m.v?'p'+m.v:''}" data-field="v" data-key="who" aria-label="Хто з дитиною">${m.v===null?'<option value="" selected disabled>обери</option>':''}${opt_(1,'● '+names[1],m.v)}${opt_(2,'■ '+names[2],m.v)}${opt_(0,'за звичним графіком',m.v)}</select>`;
+    const part=`<select data-field="part" data-key="part" aria-label="Частина дня">${opt_('all','увесь день',m.part)}${opt_('morning','лише зранку',m.part)}${opt_('evening','лише увечері',m.part)}</select>`;
+    const phrase=m.v===0?`З ${from} по ${to} повернути звичний графік.`:`З ${from} по ${to} ${part} з дитиною буде ${who}.`;
+    return `<div class="head"><h2 id="sh-title">Кілька днів</h2><button class="link" data-act="close" data-key="x">Закрити</button></div>
+      <p class="sentence">${phrase}</p>
+      ${m.v===0?`<button class="link" data-act="unrestore" data-key="who">Обрати, з ким буде дитина</button>`:''}
+      ${!list?`<p class="err" role="alert">Вибери дати в правильному порядку, до 366 днів за раз.</p>`:!chosen?`<p role="status">Обери, з ким буде дитина.</p>`:`
+      <div role="status"><b>${n?(plural(n)==='дні'?'Зміняться ':'Зміниться ')+n+' '+plural(n)+':':'Зараз уже так. Зберігати нічого.'}</b></div>
+      ${n?`<ul class="preview" tabindex="0" aria-label="Що вийде">${changes.map(([d,b,a])=>`<li><b>${short(d)}</b><br>${marked(d,b,a)}</li>`).join('')}</ul>`:''}
+      ${n&&still.length?`<p class="tell">Вже так, не зміняться: ${still.map(r=>short(r[0])).join(', ')}.</p>`:''}
+      ${m.part!=='all'&&m.v?`<p>Друга половина кожного дня перейде до іншого з батьків.</p>`:''}
+      ${n?`<p class="tell">Після збереження ${tells()}</p>`:''}`}
+      ${S.fail?`<p class="err" role="alert">Не вдалося зберегти. Нічого не змінилося. Перевір інтернет і спробуй ще раз.</p>`:''}
+      <button class="btn primary" data-act="save-multi" data-key="savem" ${!n||S.saving?'disabled':''}>${S.saving?'Зберігаємо…':S.fail?'Спробувати ще раз':'Зберегти'}</button>`;
+  }
+
+  function menuSheet(){
+    const lines=c=>{const o=[];if(c.b[0]!==c.a[0])o.push(`Зранку: ${esc(names[c.b[0]])} → ${esc(names[c.a[0]])}`);if(c.b[1]!==c.a[1])o.push(`Увечері: ${esc(names[c.b[1]])} → ${esc(names[c.a[1]])}`);return o.join(' · ')};
+    return `<div class="head"><h2 id="sh-title">Меню</h2><button class="link" data-act="close" data-key="x">Закрити</button></div>
+      <details class="hist" ${S.hist?'open':''}><summary data-key="hist">Історія змін</summary>
+      ${S.log.map(e=>`<div class="log"><p><b>${esc(names[e.who])}</b> · збережено ${e.at}</p>${e.changes.map(c=>`<p>${short(c.d)}. ${lines(c)}</p>`).join('')}</div>`).join('')}</details>
+      <h3>Сповіщення</h3>
+      <p><b>✓ Приходять у Telegram</b></p>
+      <label class="tick"><input type="checkbox" data-field="reminder" data-key="rem" ${S.reminder?'checked':''}>Нагадувати напередодні про школу</label>
+      ${S.reminder?`<label class="field">Час за Києвом<input type="time" data-field="time" data-key="time" value="${S.time}"></label>`:''}
+      <div class="row"><button class="btn" data-act="note" data-t="Налаштування нагадувань збережено." data-key="n1">Зберегти нагадування</button>
+      <button class="link" data-act="note" data-t="Тест у черзі. Прийде в Telegram протягом хвилини." data-key="n2">Надіслати тест</button>
+      <button class="link" data-act="note" data-t="У застосунку тут буде підтвердження, як зараз." data-key="n3">Відключити Telegram</button></div>
+      <p role="status">${S.note}</p>
+      <h3>Цей пристрій: про запас</h3>
+      <p>Зараз сюди нічого не надходить, бо все йде в Telegram.</p>
+      <button class="btn" data-act="note" data-t="У застосунку тут вмикаються сповіщення браузера." data-key="n4">Увімкнути на цьому пристрої</button>
+      <h3>Акаунт: ${esc(names[me])}</h3>
+      <button class="link" data-act="note" data-t="У прототипі вихід не виконується." data-key="out">Вийти з X-space</button>`;
+  }
+
+  function render(focusKey){
+    const active=document.activeElement;
+    const fk=focusKey||(app.contains(active)?active.dataset.key:null);
+    const old=app.querySelector('.feed'),top=old?old.scrollTop:0;
+    const oldSheet=app.querySelector('.sheet'),st=oldSheet?oldSheet.scrollTop:0;
+    const brand=`<span class="brand"><span aria-hidden="true"><i></i><i></i></span>X-space</span>`;
+    const had=['.picker','.toast','.veil','.sheet'].filter(x=>app.querySelector(x));
+    if(opt.screen==='login'){
+      app.innerHTML=`<div class="shell"><form class="center" onsubmit="return false">${brand}<h2>Хто відвозить і хто забирає</h2>
+        <label class="field">Email<input type="email" autocomplete="username"></label><label class="field">Пароль<input type="password" autocomplete="current-password"></label>
+        <button class="btn primary">Увійти</button><button class="btn" type="button">Увійти через Google</button></form></div>`;return;
+    }
+    const bar=`<header class="top" ${S.sheet?'inert':''}>${brand}<span class="who"><span>${esc(names[me])}</span><button class="btn" data-act="settings" data-key="set" aria-haspopup="dialog">Меню</button></span></header>`;
+    if(opt.screen==='loading'){
+      app.innerHTML=`<div class="shell">${bar}<div class="center" style="justify-content:flex-start" role="status"><p>Відкриваємо щоденник…</p><div class="ghost" style="width:55%"></div><div class="ghost"></div><div class="ghost" style="width:80%"></div><div class="ghost" style="margin-top:32px;width:40%"></div><div class="ghost" style="width:90%"></div></div></div>`;return;
+    }
+    if(opt.screen==='error'){
+      app.innerHTML=`<div class="shell">${bar}<div class="center" role="alert"><h2>Не вдалося завантажити графік</h2><p>Перевір інтернет і спробуй ще раз. Твої записи нікуди не зникли.</p><button class="btn primary">Спробувати ще раз</button></div></div>`;return;
+    }
+    const inert=S.sheet?'inert':'';
+    app.innerHTML=`<div class="shell">${bar}
+      <div class="dock" ${inert}>${dock()}</div>
+      <main class="feed" tabindex="-1" ${inert}>${feed()}</main>
+      ${S.toast?`<div class="toast" role="status" ${inert}><span>${esc(S.toast.text)}</span>${S.toast.undo?'<button data-act="undo" data-key="undo">Скасувати</button>':''}<button data-act="dismiss" data-key="dis" aria-label="Закрити повідомлення">✕</button></div>`:''}
+      ${S.sheet?`<div class="veil"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">${S.sheet.type==='multi'?multiSheet():menuSheet()}</section></div>`:''}
+    </div>`;
+    const f=app.querySelector('.feed');
+    f.scrollTop=top;
+    const s=app.querySelector('.sheet');if(s)s.scrollTop=st;
+    had.forEach(x=>{const el=app.querySelector(x);if(el)el.style.animation='none'});
+    f.addEventListener('scroll',onScroll,{passive:true});
+    const h=app.querySelector('.hist');if(h)h.addEventListener('toggle',()=>{S.hist=h.open});
+    updateToday();
+    if(fk){const el=app.querySelector(`[data-key="${fk}"]`);if(el&&!el.disabled)el.focus({preventScroll:true});}
+  }
+
+  let lock=0;
+  function updateToday(){
+    const f=app.querySelector('.feed');if(!f)return;
+    const el=[...f.querySelectorAll('.entry')].find(x=>x.dataset.days.split(',').includes(TODAY));
+    const b=f.getBoundingClientRect(),a=el&&el.getBoundingClientRect();
+    S.away=!a||a.bottom<b.top+60||a.top>b.bottom-60;
+    const t=app.querySelector('[data-act=today]');if(t)t.hidden=!S.away&&S.week===monday(TODAY);
+  }
+  function onScroll(e){
+    updateToday();
+    if(Date.now()<lock)return;
+    const f=e.target,line=f.getBoundingClientRect().top+120;
+    const el=[...f.querySelectorAll('.entry')].find(x=>x.getBoundingClientRect().bottom>line);
+    if(!el)return;
+    const d=el.dataset.days.split(',')[0];
+    if(d!==S.sel&&!el.dataset.days.includes(S.sel)){S.sel=d;S.week=monday(d);app.querySelector('.dock').innerHTML=dock();updateToday();}
+  }
+  function scrollToDay(d){
+    const f=app.querySelector('.feed');
+    const el=[...f.querySelectorAll('.entry')].find(x=>x.dataset.days.split(',').includes(d));
+    if(el){lock=Date.now()+900;f.scrollTo({top:el.offsetTop});updateToday();}
+  }
+  function goDay(d){
+    if(d<TODAY)S.past=true;
+    S.sel=d;S.week=monday(d);S.pick=null;render();scrollToDay(d);
+  }
+  function reveal(sel){
+    const el=app.querySelector(sel),f=app.querySelector('.feed');
+    if(!el||!f)return;
+    const a=el.getBoundingClientRect(),b=f.getBoundingClientRect();
+    if(a.bottom>b.bottom)f.scrollBy({top:Math.min(a.bottom-b.bottom+8,a.top-b.top-8)});
+  }
+
+  const dm=x=>num(x)+'.'+String(D(x).getUTCMonth()+1).padStart(2,'0');
+  function commit(pairs,verb){
+    const changes=pairs.filter(([d,a])=>String(get(d))!==String(a)).map(([d,a])=>({d,b:get(d),a}));
+    if(!changes.length)return;
+    changes.forEach(c=>{if(String(c.a)===String(base(c.d)))delete S.over[c.d];else S.over[c.d]=c.a});
+    S.log.unshift({who:me,at:long(TODAY),changes});
+    const ds=changes.map(c=>c.d).sort(),n=ds.length;
+    const what=n===1?short(ds[0]):`${n} ${plural(n)}, ${dm(ds[0])} – ${dm(ds[n-1])}`;
+    S.toast={text:`${verb}: ${what}. ${names[other]} отримає сповіщення.`,undo:changes};
+  }
+  function save(pairs){
+    S.saving=true;S.fail=false;render();
+    setTimeout(()=>{
+      S.saving=false;commit(pairs,'Збережено');S.pick=null;S.sheet=null;
+      render();const u=app.querySelector('[data-act=undo]');if(u&&opt.focus!==false)u.focus({preventScroll:true});
+    },500);
+  }
+
+  app.addEventListener('click',e=>{
+    const b=e.target.closest('[data-act]');if(!b)return;
+    const {act,d}=b.dataset,id=Number(b.dataset.id);
+    const list=S.comments[d]||[];
+    if(act==='pick'){
+      const days=b.dataset.days.split(','),half=b.dataset.half,key=days[0]+':'+half;
+      S.fail=false;
+      S.pick=S.pick&&S.pick.key===key?null:{key,days,half,whole:false,back:'t'+key,value:3-get(days[0])[half==='evening'?1:0]};
+      render();if(S.pick)reveal('.picker');
+    }else if(act==='value'){S.pick.value=Number(b.dataset.v);S.pick.whole=false;S.fail=false;render();reveal('.picker');}
+    else if(act==='whole'){S.pick.whole=true;render('save');reveal('.picker');}
+    else if(act==='close-pick'){const k=S.pick.back;S.pick=null;S.fail=false;render(k);}
+    else if(act==='save'){const k=S.pick,part=k.whole?'all':k.half;save(k.days.map(x=>[x,outcome(part,k.value,x)]));}
+    else if(act==='restore'){S.fail=false;S.pick={key:d+':restore',days:[d],half:'all',whole:false,value:0,restore:true,back:'r'+d};render('save');reveal('.picker');}
+    else if(act==='undo'){
+      const back=S.toast.undo;S.toast=null;commit(back.map(c=>[c.d,c.b]),'Скасовано');S.toast.undo=null;render('dis');
+    }
+    else if(act==='dismiss'){S.toast=null;render();}
+    else if(act==='past'){S.past=!S.past;if(!S.past){S.week=monday(TODAY);S.sel=TODAY;}render();if(S.past)scrollToDay(monday(TODAY));else app.querySelector('.feed').scrollTop=0;}
+    else if(act==='more'){S.week=add(monday(add(TODAY,7))>S.week?monday(add(TODAY,7)):S.week,7);S.sel=S.week;render();}
+    else if(act==='week'){const w=add(S.week,Number(b.dataset.n));goDay(w===monday(TODAY)?TODAY:w);}
+    else if(act==='go')goDay(d);
+    else if(act==='multi'){S.fail=false;S.sheet={type:'multi',from:TODAY,to:TODAY,part:'all',v:null,back:'multi'};render('from');}
+    else if(act==='unrestore'){S.sheet.v=null;render('who');}
+    else if(act==='today'){S.past=false;S.week=monday(TODAY);S.sel=TODAY;S.pick=null;S.away=false;render('c'+TODAY);lock=Date.now()+900;app.querySelector('.feed').scrollTop=0;updateToday();}
+    else if(act==='settings'){S.note='';S.sheet={type:'menu',back:'set'};render('x');}
+    else if(act==='close'){const k=S.sheet.back;S.sheet=null;S.fail=false;render(k);}
+    else if(act==='save-multi'){save(affected(S.sheet).map(r=>[r[0],r[2]]));}
+    else if(act==='note'){S.note=b.dataset.t;render();}
+    else if(act==='menu'){S.menu=S.menu===id?null:id;render();}
+    else if(act==='open'){S.open[d]=true;render();}
+    else if(act==='shut'){S.open[d]=false;render();}
+    else if(act==='write'){S.draft[d]='';delete S.reply[d];render('d'+d);reveal(`[data-key="s${d}"]`);}
+    else if(act==='unwrite'){delete S.draft[d];delete S.reply[d];render('w'+d);}
+    else if(act==='reply'){S.reply[d]=id;S.draft[d]=S.draft[d]||'';S.menu=null;render('d'+d);reveal(`[data-key="s${d}"]`);}
+    else if(act==='send'){
+      const text=S.draft[d].trim();S.sending[d]=true;delete S.sendFail[d];render();
+      setTimeout(()=>{(S.comments[d]=S.comments[d]||[]).push({id:nextId++,a:me,t:'15:00',text,read:null,reply:S.reply[d]});
+        delete S.sending[d];delete S.draft[d];delete S.reply[d];render('w'+d);},500);
+    }
+    else if(act==='read'){S.reading=id;S.readFail=null;render();setTimeout(()=>{list.find(c=>c.id===id).read='15:00';S.reading=null;render('m'+id);},500);}
+    else if(act==='edit'){S.edit={id,text:list.find(c=>c.id===id).text};S.menu=null;render('edit');}
+    else if(act==='edit-cancel'){S.edit=null;render();}
+    else if(act==='edit-save'){const c=list.find(c=>c.id===S.edit.id);if(S.edit.text.trim()){c.text=S.edit.text.trim();c.edited=true;c.read=null;S.edit=null;render('m'+c.id);}}
+    else if(act==='del'){if(confirm('Видалити цей коментар?')){S.comments[d]=list.filter(c=>c.id!==id);S.menu=null;render('w'+d);}}
+  });
+  app.addEventListener('input',e=>{
+    const t=e.target;
+    if(t.dataset.input==='draft'){S.draft[t.dataset.d]=t.value;app.querySelector(`[data-key="s${t.dataset.d}"]`).disabled=!t.value.trim();}
+    if(t.dataset.input==='edit')S.edit.text=t.value;
+  });
+  app.addEventListener('change',e=>{
+    const f=e.target.dataset.field;if(!f)return;
+    if(f==='v'&&e.target.value==='')return;
+    if(f==='reminder')S.reminder=e.target.checked;
+    else if(f==='time')S.time=e.target.value;
+    else{
+      const m=S.sheet;S.fail=false;
+      if(f==='v'){m.v=Number(e.target.value);if(!m.v)m.part='all';}
+      else if(f==='part')m.part=e.target.value;
+      else{m[f]=e.target.value;if(f==='from'&&m.to<m.from)m.to=m.from;}
+    }
+    render();
+  });
+  app.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||S.saving)return;
+    if(S.sheet){const k=S.sheet.back;S.sheet=null;render(k);}
+    else if(S.pick){const k=S.pick.back;S.pick=null;S.fail=false;render(k);}
+  });
+  render();
+  if(opt.scrollTo)scrollToDay(opt.scrollTo);
+  if(opt.reveal)reveal(opt.reveal);
+}
+
+createApp(document.getElementById('live'));
+createApp(document.getElementById('wide'));
+
+const pick={key:'2026-12-25:evening',days:['2026-12-25'],half:'evening',whole:false,back:'t2026-12-25:evening',value:1};
+[
+  ['Завантаження',{screen:'loading'}],
+  ['Не вдалося завантажити',{screen:'error'}],
+  ['Вибір імені й перевірка перед збереженням',{state:{pick}}],
+  ['Збереження',{state:{pick,saving:true}}],
+  ['Помилка збереження',{state:{pick,fail:true},reveal:".picker .row"}],
+  ['Коментар надсилається',{state:{draft:{'2026-12-25':'Дякую, буду вдома.'},sending:{'2026-12-25':true}},reveal:'[data-act=send]'}],
+  ['Коментар не надіслано',{state:{draft:{'2026-12-25':'Дякую, буду вдома.'},sendFail:{'2026-12-25':true}},reveal:'[data-act=send]'}],
+  ['«Прочитано» зберігається',{state:{reading:2}}],
+  ['«Прочитано» не збережено',{state:{readFail:2}}],
+  ['Сьогодні субота',{today:'2026-12-26'}],
+  ['День без коментарів',{noComments:true}],
+  ['Довгі імена',{names:{1:'Олександра-Вікторія',2:'Костянтин-Володимир'}}],
+  ['Сторінка входу',{screen:'login'}],
+].forEach(([title,o])=>{
+  const f=document.createElement('figure');
+  f.innerHTML=`<figcaption>${title}</figcaption><div class="frame phone ${o.screen?'short':''}"></div>`;
+  document.getElementById('states').appendChild(f);
+  createApp(f.lastChild,o);
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "x-space",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test --test-isolation=none tests/*.test.ts",
+    "setup:local": "node scripts/setup-local.mjs",
+    "prepare:local": "node scripts/prepare-local.mjs",
+    "local": "npm run prepare:local && docker compose --env-file .xspace-local.env up -d --wait && npm run setup:local && vite --host 127.0.0.1 --strictPort",
+    "build:production": "node scripts/build-production.mjs",
+    "deploy": "npm run build:production && wrangler deploy"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0",
+    "@supabase/supabase-js": "^2.102.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0",
+    "wrangler": "4.170.0"
+  }
+}

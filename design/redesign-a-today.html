@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-space · Варіант A «Одна відповідь»</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --ink:#141416;--paper:#fff;--wash:#efefec;--muted:#55565c;--line:#d5d5d0;
+  --p1:#2340b8;--p2:#ad3a0a;--danger:#8f1d14;
+  --display:"Sofia Sans Extra Condensed","Avenir Next Condensed","Roboto Condensed","sans-serif-condensed","Ubuntu Sans","Ubuntu Condensed","DejaVu Sans Condensed","Arial Narrow",sans-serif;
+  --text:"Avenir Next","Ubuntu Sans","Noto Sans","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#d9d9d4;color:var(--ink);font:16px/1.4 var(--text)}
+.page{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+.intro h1{font:800 clamp(40px,9vw,76px)/.95 var(--display);font-stretch:condensed;text-transform:uppercase;margin:0 0 12px}
+.intro p{max-width:62ch;margin:0}
+h2.sec{font:800 30px/1 var(--display);font-stretch:condensed;text-transform:uppercase;margin:48px 0 12px}
+.hint{margin:0 0 12px;max-width:62ch}
+.scroll{overflow-x:auto;padding:4px 4px 12px}
+.clock{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;min-width:44px;border:2px solid var(--ink);background:var(--paper);padding:6px 14px;font-weight:700;border-radius:0}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 7px #ffd83d}
+.clock button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+.frame{background:var(--paper);box-shadow:0 0 0 8px var(--ink),0 18px 50px #0004;margin:8px;overflow:hidden;position:relative;flex:0 0 auto}
+.phone{width:375px;height:812px;border-radius:0}
+.desk{width:1200px;height:860px}
+@media(max-width:430px){.live{margin:0 -16px;padding:0}.live .phone{width:100%;height:min(812px,100dvh);margin:0;box-shadow:none}.state{width:100%}.state .phone{width:100%;margin:8px 0;box-shadow:0 0 0 2px var(--ink)}}
+.app{height:100%;display:flex;flex-direction:column;position:relative;background:var(--paper);container-type:size}
+.nottoday{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink);color:#fff;padding:4px 8px 4px 16px;font-weight:700;font-size:14px;flex:0 0 auto}
+.nottoday button{background:#fff;color:var(--ink);border-color:#fff}
+.body{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column}
+.p1{--c:var(--p1);--r:50%}
+.p2{--c:var(--p2);--r:0}
+.sh{display:inline-block;width:.72em;height:.72em;border-radius:var(--r);background:var(--c);flex:0 0 auto}
+.who{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--c);min-width:0;overflow-wrap:anywhere}
+
+.head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;padding:8px 8px 4px}
+.head button{border:0;background:var(--wash);font-size:14px;padding:6px 10px;white-space:nowrap}
+.head h2{margin:0;text-align:center;font:800 25px/1 var(--display);font-stretch:condensed;text-transform:uppercase}
+.head h2 small{display:block;font:600 13px/1.3 var(--text);text-transform:none;color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);padding:0 8px 8px;touch-action:pan-y}
+.strip button{position:relative;border:2px solid transparent;padding:3px 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 12px/1.1 var(--text);color:var(--muted)}
+.strip b{font:800 21px/1 var(--display);font-stretch:condensed;color:var(--ink)}
+.strip .dot{position:absolute;top:2px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--ink);border:1px solid #fff}
+.strip .marks{display:flex;gap:3px;font-size:11px}
+.strip button[aria-current=true]{border-color:var(--ink);background:var(--wash)}
+.strip button.now b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+
+.answer{flex:1 0 auto;display:flex;flex-direction:column;touch-action:pan-y}
+.answer>button{border:0;text-align:left;width:100%}
+.hero{flex:1;min-height:290px;background:var(--c);color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;padding:16px 16px 14px;gap:8px}
+.hero:focus-visible{outline:4px solid #fff;outline-offset:-10px;box-shadow:none}
+.hero .big-shape{position:absolute;width:76px;height:76px;border-radius:var(--r);background:#fff;right:18px;top:18px;pointer-events:none}
+.hero .kicker{position:relative;font:800 27px/1.02 var(--display);font-stretch:condensed;text-transform:uppercase;max-width:calc(100% - 84px)}
+.hero .kicker em{display:block;font:600 15px/1.3 var(--text);text-transform:none;font-style:normal;margin-bottom:4px}
+.name{display:block;position:relative;font-family:var(--display);font-stretch:condensed;font-weight:800;text-transform:uppercase;line-height:.9;letter-spacing:-.01em;hyphens:manual;width:100%;overflow:hidden;padding:.1em .03em .03em}
+.hero .name{font-size:172px}
+.hero .foot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hero .foot .usual{font-size:14px;font-weight:700;border:2px dashed #fff;padding:4px 8px}
+.answer>button.hero.off{background:var(--paper);color:var(--c);border:10px solid var(--c)}
+.answer>button.hero.off:focus-visible{outline:4px solid var(--ink)}
+.hero.off .big-shape{background:var(--c)}
+.hero.off .go{background:var(--ink);color:#fff}
+.answer>.hero.off .foot .usual{border-color:var(--c)}
+.tom{position:relative;font-weight:700;font-size:15px;flex-basis:100%}
+.go{margin-left:auto;background:#fff;color:var(--ink);font-weight:800;padding:10px 16px}
+.other{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:10px 16px;background:var(--paper);border-bottom:2px solid var(--ink)!important;min-height:76px}
+.other .lbl{font-size:14px;font-weight:600;color:var(--muted)}
+.other .lbl .flag{display:block;color:var(--ink);text-decoration:underline dashed}
+.other .nm{grid-column:1;font:800 38px/1 var(--display);font-stretch:condensed;text-transform:uppercase;color:var(--c);display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.other .nm .sh{width:.5em;height:.5em}
+.other .chg{grid-column:2;grid-row:1/span 2;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.other.past{background:var(--wash);min-height:56px}
+.other.past .nm{font-size:26px}
+
+@container (max-height:700px){
+.phone .hero{min-height:220px;padding:10px 16px;gap:6px}
+.phone .hero .kicker{font-size:22px}
+.phone .hero .kicker em{margin-bottom:0}
+.phone .hero .name{font-size:128px}
+.phone .hero .big-shape{width:56px;height:56px;top:12px}
+.phone .other{min-height:62px;padding:6px 16px}
+.phone .other .nm{font-size:32px}
+}
+.notes{padding:10px 16px 12px}
+.note{margin:0 0 8px;border-left:4px solid var(--ink);padding-left:10px}
+.note p{margin:2px 0 6px;overflow-wrap:anywhere;white-space:pre-wrap}
+.note .meta{font-size:13px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.wide{width:100%}
+.primary{background:var(--ink);color:#fff}
+.plain{border-color:var(--line)}
+.link{border:0;background:none;text-decoration:underline;text-underline-offset:4px;padding:6px 0;text-align:left}
+.morelink{width:100%;display:flex;gap:16px;justify-content:space-between;align-items:center;border:2px solid var(--line);text-align:left}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--paper)}
+.tabs button{border:0;min-height:58px;padding:4px;font:800 19px/1 var(--display);font-stretch:condensed;text-transform:uppercase}
+.tabs button[aria-current=page]{background:var(--ink);color:#fff}
+.tabs button:focus-visible{outline-offset:-5px;box-shadow:none;outline-color:#d99b00}
+
+.view{padding:14px 16px 20px}
+.view h2,.sheet h2,.panel h2{margin:0 0 10px;font:800 36px/.98 var(--display);font-stretch:condensed;text-transform:uppercase}
+.view h3,.panel h3,.sheet h3{font-size:16px;margin:18px 0 8px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.wk h2{margin:0;font-size:30px}
+.table{border-top:2px solid var(--ink)}
+.tr{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;min-height:54px;font-size:15px}
+.tr.th{min-height:0;font-size:12px;color:var(--muted);font-weight:600}
+.tr .d{font:800 22px/1 var(--display);font-stretch:condensed}
+.tr .d small{display:block;font:600 12px/1.2 var(--text)}
+.tr.sel{background:var(--wash)}
+.tr.just{box-shadow:inset 0 0 0 3px var(--ink)}
+.tr .new-tag{display:block;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.tr .span{grid-column:2/4}
+.tr .cnt{font-size:13px;text-align:right;color:var(--ink)}
+.tr .who .sh{width:11px;height:11px}
+.mini{font-size:12px;color:var(--muted);font-weight:600;display:block}
+.wkend{display:block;width:100%;text-align:left;border:0;border-top:2px solid var(--ink);padding:14px 0}
+.wkend .d{display:block;font-size:14px;color:var(--muted)}
+.wkend .nm{display:flex;align-items:center;gap:10px;font:800 52px/1 var(--display);font-stretch:condensed;text-transform:uppercase;color:var(--c)}
+.wkend .nm .sh{width:.5em;height:.5em}
+.menu button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);min-height:64px;text-align:left;align-items:center;padding:8px 2px;font:800 25px/1.05 var(--display);font-stretch:condensed;text-transform:uppercase}
+.menu small{display:block;font:500 13px/1.3 var(--text);text-transform:none;color:var(--muted)}
+
+.entry{border-top:2px solid var(--ink);padding:10px 0}
+.entry p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.quote{border-left:3px solid var(--muted);padding-left:8px;color:var(--muted);font-size:14px}
+.field{display:grid;gap:4px;font-weight:700;margin:10px 0;font-size:14px}
+.field input,.field textarea,.field select{border:2px solid var(--ink);padding:9px;min-height:44px;width:100%;min-width:0;background:#fff;font-weight:400;font-size:16px;border-radius:0}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
+.check input{width:22px;height:22px;accent-color:var(--ink);flex:0 0 auto}
+
+.veil{position:absolute;inset:0;background:#141416a8;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:var(--paper);width:100%;max-height:96%;overflow-y:auto;padding:14px 16px 16px;border-top:6px solid var(--ink)}
+.desk .veil{align-items:center}
+.desk .sheet{width:460px;border:6px solid var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;padding:0;margin:0}
+.choice button{min-height:82px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;font:800 32px/.95 var(--display);font-stretch:condensed;text-transform:uppercase;overflow-wrap:anywhere;padding:8px 10px;border-color:var(--c);color:var(--c)}
+.choice button .sh{width:16px;height:16px;margin-bottom:auto}
+.choice button small{font:600 12px/1.3 var(--text);text-transform:none}
+.choice button[aria-pressed=true]{background:var(--c);color:#fff}
+.choice button[aria-pressed=true] .sh{background:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1;border-color:var(--line);font-size:14px;padding:6px 8px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.result{margin:14px 0;border:2px solid var(--ink);padding:10px 12px}
+.result dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;align-items:center}
+.result dt{font-size:14px;color:var(--muted)}
+.result dd{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.result s{color:var(--muted)}
+.days-preview{list-style:none;margin:0;padding:0;font-size:14px;max-height:190px;overflow-y:auto}
+.days-preview li{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}
+.days-preview li.same{color:var(--muted)}
+.days-preview .new .who{font-weight:800;text-decoration:underline dashed;text-underline-offset:3px}
+.err{color:var(--danger);font-weight:700}
+.toast{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:8px 10px 8px 16px;font-size:14px;z-index:4}
+.toast span{flex:1}
+.toast button{background:#fff;color:var(--ink);border-color:#fff}
+.toast button.x{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.dtop{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:2px solid var(--ink)}
+.brand{font:800 28px/1 var(--display);font-stretch:condensed;text-transform:uppercase;margin-right:auto}
+.dtop button{border:0}
+.dtop button[aria-current=page]{background:var(--ink);color:#fff}
+.dmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 470px}
+.dleft{display:flex;flex-direction:column;min-height:0;overflow-x:hidden;overflow-y:auto;border-right:2px solid var(--ink)}
+.dleft .head{padding:12px 16px}
+.dleft .head h2{font-size:38px}
+.dleft .hero{padding:28px 32px}
+.dleft .hero .big-shape{width:150px;height:150px;right:32px;top:32px}
+.dleft .notes{padding:12px 32px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;border-top:2px solid var(--ink)}
+.dleft .note{margin:0}
+.dleft .hero{min-height:320px}
+.dleft .hero .kicker{font-size:48px;max-width:16ch}
+.dleft .hero .name{font-size:236px}
+.dleft .other{padding:14px 32px}
+.dleft .other .nm{font-size:56px}
+.dleft .other.past .nm{font-size:34px}
+.panel{overflow-y:auto;min-height:0}
+.panel>*{padding:14px 18px}
+.panel section+section{border-top:2px solid var(--ink)}
+.panel h2{font-size:28px}
+
+.states{display:flex;gap:28px;flex-wrap:wrap}
+.state{max-width:100%}
+.state figcaption{font-weight:700;margin-bottom:10px}
+.state figure,figure{margin:0}
+.state .frame{height:700px}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px;gap:14px}
+.center h2{margin:0;font:800 46px/.98 var(--display);font-stretch:condensed;text-transform:uppercase}
+.center p{margin:0}
+.skel{background:var(--wash);animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+.login-mark{display:flex;gap:10px;font-size:44px}
+.banner{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--wash);padding:8px 12px;font-weight:700;font-size:14px;border-bottom:2px solid var(--ink)}
+.banner span{flex:1}
+.in-left .hero{animation:l .22s ease-out}
+.in-right .hero{animation:r .22s ease-out}
+@keyframes l{from{transform:translateX(-40px);opacity:.3}}
+@keyframes r{from{transform:translateX(40px);opacity:.3}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <h1>A. Одна відповідь</h1>
+    <p>Застосунок відкривається не календарем, а відповіддю: хто наступний відвозить чи забирає. Один екран — один день, інші дні гортаються. Щоб змінити вечір, торкнися відповіді, вибери ім’я й збережи — без форми з датами.</p>
+  </header>
+
+  <h2 class="sec">Живий прототип · 375 × 812</h2>
+  <p class="hint">Дані: крапка «є новий коментар» і «нове» в тижні потребують нового запиту клієнта по діапазону дат (day, author, read_at). Права на читання вже є, бекенд не міняється.</p>
+  <p class="hint">Увійшов Тато, сьогодні п’ятниця 25 грудня. Гортай свайпом, кнопками або стрілками клавіатури. Перемикач нижче потрібен лише для макета.</p>
+  <div class="clock" role="group" aria-label="Година в макеті">
+    <button type="button" data-clock="7">Зараз 07:00</button>
+    <button type="button" data-clock="14">Зараз 14:30</button>
+    <button type="button" data-clock="20">Зараз 20:00</button>
+    <button type="button" id="reset">Почати спочатку</button>
+  </div>
+  <div class="scroll live"><div class="frame phone" id="phone"></div></div>
+
+  <h2 class="sec">Комп’ютер · 1200</h2>
+  <p class="hint">Відповідь і коментар дня ліворуч, тиждень праворуч — одночасно, без вкладок. Дані спільні з прототипом вище.</p>
+  <div class="scroll"><div class="frame desk" id="desk"></div></div>
+
+  <h2 class="sec">Стани</h2>
+  <div class="states" id="states"></div>
+</main>
+
+<script>
+const WD=['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+const FULL=['неділя','понеділок','вівторок','середа','четвер','п’ятниця','субота'];
+let TODAY=4;
+const iso=i=>new Date(Date.UTC(2026,11,21+i));
+const num=i=>iso(i).getUTCDate();
+const wd=i=>iso(i).getUTCDay();
+const mon=i=>iso(i).getUTCMonth()===11?'груд':'січ';
+const month=i=>iso(i).getUTCMonth()===11?'грудня':'січня';
+const school=i=>wd(i)>0&&wd(i)<6;
+const short=i=>num(i)+' '+mon(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inputDate=i=>iso(i).toISOString().slice(0,10);
+const fromInput=v=>Math.round((Date.parse(v+'T00:00:00Z')-iso(0))/864e5);
+
+function seed(){
+  const cur=[[1,2],[2,2],[2,1],[1,1],[1,2],[2,2],[2,2],[2,1],[1,2],[1,2],[2,2],[2,1],[1,1],[1,1]];
+  const base=cur.map(d=>d.slice());
+  base[8]=[1,1];
+  return {
+    names:{1:'Тато',2:'Мама'},me:1,clock:14,cur,base,
+    comments:{4:[
+      {id:1,a:1,t:'25 груд, 13:05',body:'Форма в синьому рюкзаку.',read:'25 груд, 13:20'},
+      {id:2,a:2,t:'25 груд, 14:10',body:'Сьогодні заберу о 17:30, буде тренування.',read:null}
+    ]},
+    history:[{a:1,saved:'24 груд',rows:[{i:8,b:[1,1],n:[1,2]}]}],
+    reminders:true,time:'20:00'
+  };
+}
+const newUi=()=>({day:TODAY,reveal:null,view:'day',sheet:null,toast:null,draft:'',reply:null,editing:null,editText:'',removing:null,dir:'',msg:''});
+let D=seed();
+const apps=[];
+
+const who=(d,p)=>`<span class="who p${p}"><span class="sh" aria-hidden="true"></span>${esc(d.names[p])}</span>`;
+const unread=(d,i)=>(d.comments[i]||[]).filter(c=>c.a!==d.me&&!c.read);
+const count=(d,i)=>(d.comments[i]||[]).length;
+const dayWord=i=>i===TODAY?'Сьогодні':i===TODAY+1?'Завтра':i===TODAY-1?'Вчора':FULL[wd(i)][0].toUpperCase()+FULL[wd(i)].slice(1);
+const nextPeriod=(d,i)=>i===TODAY&&d.clock>=12?1:0;
+const past=(d,i,p)=>i<TODAY||(i===TODAY&&((p===0&&d.clock>=12)||d.clock>=19));
+const home=d=>d.clock>=19?TODAY+1:TODAY;
+const nowTime=d=>({7:'07:00',14:'14:30',20:'20:00'})[d.clock];
+const pastVerb=(p,role)=>(p===0?['відвозив','відвозила']:['забирав','забирала'])[role===2?1:0];
+const withWhom=p=>p===1?'з татом':'з мамою';
+const verb=p=>p===0?'відвозить':'забирає';
+const pLabel=p=>p===0?'Зранку':'Увечері';
+
+function headHtml(d,u){
+  const i=u.day;
+  const prev=i===TODAY?'Вчора':i===TODAY+1?'Сьогодні':i>0?WD[wd(i-1)]+' '+num(i-1):'';
+  const next=i===TODAY?'Завтра':i===TODAY-1?'Сьогодні':i<13?WD[wd(i+1)]+' '+num(i+1):'';
+  return `${i!==TODAY&&i!==home(d)?`<div class="nottoday"><span>Не сьогодні · ${WD[wd(i)].toLowerCase()}, ${num(i)} ${month(i)}</span><button type="button" data-a="today" data-k="tt">До сьогодні</button></div>`:''}<div class="head">
+    <button type="button" data-a="step" data-v="-1" data-k="prev" ${i===0?'disabled':''} aria-label="Попередній день ${prev}">‹ ${prev}</button>
+    <h2 aria-live="polite">${dayWord(i)}<small>${i>=TODAY-1&&i<=TODAY+1?FULL[wd(i)]+', ':''}${num(i)} ${month(i)}</small></h2>
+    <button type="button" data-a="step" data-v="1" data-k="next" ${i===13?'disabled':''} aria-label="Наступний день ${next}">${next} ›</button>
+  </div>`;
+}
+function stripHtml(d,u){
+  const start=Math.floor(u.day/7)*7;
+  return `<div class="strip" data-swipe="week" role="group" aria-label="Тиждень">${[0,1,2,3,4,5,6].map(n=>{
+    const i=start+n,[m,e]=d.cur[i];
+    return `<button type="button" data-a="pick" data-v="${i}" data-k="s${i}" class="${i===TODAY?'now':''}" aria-current="${i===u.day}" aria-label="${FULL[wd(i)]} ${num(i)} ${month(i)}. Зранку ${esc(d.names[m])}, увечері ${esc(d.names[e])}${unread(d,i).length?'. Є новий коментар':''}">
+      ${unread(d,i).length?'<span class="dot" aria-hidden="true"></span>':''}
+      ${WD[wd(i)]}<b>${num(i)}</b><span class="marks" aria-hidden="true"><span class="sh p${m}"></span><span class="sh p${e}"></span></span></button>`;
+  }).join('')}</div>`;
+}
+function todayRow(d){
+  const [m,e]=d.cur[TODAY];
+  const text=!school(TODAY)&&m===e?`Дитина ${withWhom(m)}`:`${esc(d.names[m])} ${pastVerb(0,m)}, ${esc(d.names[e])} ${pastVerb(1,e)}`;
+  return `<button type="button" class="other past" data-a="pick" data-v="${TODAY}" data-k="tr"><span class="lbl">Сьогодні, ${WD[wd(TODAY)].toLowerCase()} ${num(TODAY)} · минуло</span><span class="lbl">${text}</span><span class="chg">Відкрити</span></button>`;
+}
+function answerHtml(d,u){
+  const i=u.day,[m,e]=d.cur[i],base=d.base[i];
+  const usual=p=>d.cur[i][p]!==base[p];
+  const auto=i!==TODAY&&i===home(d);
+  const off=(i!==TODAY&&!auto)||(i===TODAY&&d.clock>=19);
+  const before=auto?todayRow(d):'';
+  const dateText=`${FULL[wd(i)]}, ${num(i)} ${month(i)}`;
+  const hero=(p,kick,name,sr,flag,action,extra='')=>`<button type="button" class="hero p${p} ${off?'off':''}" data-a="change" data-v="${action}" data-k="hero" aria-label="${esc(sr)}. Змінити">
+      <span class="big-shape" aria-hidden="true"></span>
+      <span class="kicker">${kick}</span>
+      <span class="name">${esc(name)}</span>
+      <span class="foot">${extra}${flag}<span class="go">Змінити</span></span></button>`;
+  if(!school(i)&&m===e){
+    const text=withWhom(m);
+    const flag=usual(0)||usual(1)?`<span class="usual">Змінено · зазвичай ${esc(d.names[base[0]])}</span>`:'';
+    let next=i+1;
+    while(next<14&&!school(next))next++;
+    const extra=auto&&next<14?`<span class="tom">До школи: ${WD[wd(next)].toLowerCase()}, ${esc(d.names[d.cur[next][0]])} відвозить</span>`:'';
+    const kick=auto?`<em>${dateText} · школи немає</em>Завтра`:`<em>Школи немає, увесь день${past(d,i,1)?' · минуло':''}</em>Дитина`;
+    return `<div class="answer" data-swipe="day">${before}${hero(m,kick,text,`${auto?'Завтра, '+dateText+'. ':''}Увесь день дитина ${text}`,flag,'all',extra)}</div>`;
+  }
+  const np=nextPeriod(d,i);
+  const block=p=>{
+    const person=d.cur[i][p],name=d.names[person],gone=past(d,i,p);
+    const flag=usual(p)?`Змінено · зазвичай ${esc(d.names[base[p]])}`:'';
+    const action=school(i)?(gone?pastVerb(p,person):verb(p))+(p===0?' до школи':' зі школи'):'дитина з';
+    if(p===np){
+      const em=auto?`Завтра, ${dateText} · ${pLabel(p).toLowerCase()}`:pLabel(p)+(gone?' · минуло':i===TODAY?' · далі':'');
+      return hero(person,`<em>${em}</em>${action}`,name,`${auto?'Завтра. ':''}${pLabel(p)} ${school(i)?action:''} ${name}`,flag?`<span class="usual">${flag}</span>`:'',p);
+    }
+    return `<button type="button" class="other p${person} ${gone?'past':''}" data-a="change" data-v="${p}" data-k="o${p}">
+      <span class="lbl">${pLabel(p)}${school(i)?' · '+(gone?pastVerb(p,person):verb(p)):''}${gone?' · минуло':''}${flag?`<span class="flag">${flag}</span>`:''}</span>
+      <span class="nm"><span class="sh" aria-hidden="true"></span>${esc(name)}</span>
+      <span class="chg">Змінити</span></button>`;
+  };
+  return `<div class="answer" data-swipe="day">${before}${block(0)}${block(1)}</div>`;
+}
+function notesHtml(d,u){
+  const i=u.day,list=d.comments[i]||[],fresh=unread(d,i),last=fresh[0]||list.filter(c=>c.a!==d.me).pop();
+  if(!list.length)return `<div class="notes"><button type="button" class="morelink" data-a="comments" data-k="cm"><span>Коментарів немає</span><span>Написати ›</span></button></div>`;
+  return `<div class="notes">${last?`<div class="note">
+    <span class="meta">${who(d,last.a)} · ${last.t.split(', ')[1]}${fresh.length?' · <b>ти ще не підтвердив</b>':''}</span>
+    <p>${esc(last.body)}</p>
+    ${fresh.length?`<button type="button" class="primary" data-a="read" data-v="${last.id}" data-k="rd">Позначити прочитаним</button>`:''}
+  </div>`:''}<button type="button" class="morelink" data-a="comments" data-k="cm"><span>Коментарі дня (${list.length})</span><span>Відкрити ›</span></button></div>`;
+}
+function weekHtml(d,u,desk){
+  const start=Math.floor(u.day/7)*7,end=start+6;
+  return `<div class="wk"><button type="button" class="plain" data-a="week" data-v="-7" data-k="wp" ${start===0?'disabled':''} aria-label="Попередній тиждень">‹</button>
+    <h2>${short(start)} – ${short(end)}</h2>
+    <button type="button" class="plain" data-a="week" data-v="7" data-k="wn" ${start===7?'disabled':''} aria-label="Наступний тиждень">›</button></div>
+    <div class="table"><div class="tr th" aria-hidden="true"><span></span><span>Зранку</span><span>Увечері</span><span></span></div>
+    ${[0,1,2,3,4,5,6].map(n=>{
+      const i=start+n,[m,e]=d.cur[i],cm=m!==d.base[i][0],ce=e!==d.base[i][1];
+      const cell=(p,c)=>`<span>${who(d,p)}${c?'<span class="mini">змінено</span>':''}</span>`;
+      const body=!school(i)&&m===e?`<span class="span">${who(d,m)}<span class="mini">увесь день</span></span>`:cell(m,cm)+cell(e,ce);
+      const just=u.toast&&u.toast.undo&&u.toast.undo.some(x=>x.i===i);
+      return `<button type="button" class="tr ${(desk?i===u.day:i===TODAY)?'sel':''} ${just?'just':''}" data-a="open" data-v="${i}" data-k="t${i}"><span class="d">${num(i)}<small>${i===TODAY?'сьогодні':WD[wd(i)]}</small></span>${body}<span class="cnt">${count(d,i)?'<span aria-label="Коментарів: '+count(d,i)+'">'+count(d,i)+' ком.</span>':''}${unread(d,i).length?'<span class="new-tag">нове</span>':''}</span></button>`;
+    }).join('')}</div>
+    <div class="row" style="margin-top:12px"><button type="button" class="plain" data-a="today" data-k="td">Сьогодні</button><button type="button" data-a="range" data-k="rg">Змінити кілька днів</button></div>`;
+}
+function weekendHtml(d){
+  return `<h2>Вихідні</h2><p class="sub">Школи немає.</p>`+[5,12].map(s=>{
+    const ps=[...new Set([...d.cur[s],...d.cur[s+1]])];
+    return `<button type="button" class="wkend" data-a="open" data-v="${s}" data-k="we${s}"><span class="d">${s===5?'Найближчі, ':'Наступні, '}${num(s)}–${num(s+1)} ${month(s+1)}</span>${ps.map(p=>`<span class="nm p${p}"><span class="sh" aria-hidden="true"></span>${esc(d.names[p])}</span>`).join('')}${ps.length>1?`<span class="d">Сб: ${esc(d.names[d.cur[s][0]])} / ${esc(d.names[d.cur[s][1]])}, нд: ${esc(d.names[d.cur[s+1][0]])} / ${esc(d.names[d.cur[s+1][1]])}</span>`:''}</button>`;
+  }).join('');
+}
+function moreHtml(d){
+  return `<h2>Ще</h2><div class="menu">
+    <button type="button" data-a="range" data-k="m1"><span>Кілька днів<small>Відпустка або повернути звичний графік</small></span><span>›</span></button>
+    <button type="button" data-a="view" data-v="history" data-k="m2"><span>Історія змін<small>Хто й коли змінював графік</small></span><span>›</span></button>
+    <button type="button" data-a="view" data-v="notify" data-k="m3"><span>Сповіщення<small>Приходять у Telegram</small></span><span>›</span></button>
+    </div><p class="sub" style="margin-top:20px">Ти увійшов як ${who(d,d.me)}</p><button type="button" class="plain" data-a="out" data-k="m4">Вийти</button>`;
+}
+function historyHtml(d){
+  const days=rows=>{const a=rows[0].i,b=rows[rows.length-1].i;return rows.length===1?`день ${num(a)} ${month(a)}`:`дні ${num(a)}${month(a)===month(b)?'':' '+month(a)}–${num(b)} ${month(b)}`};
+  return `<h2>Історія змін</h2>${d.history.map(h=>`<div class="entry"><b>${h.a===2?'Змінила':'Змінив'} ${who(d,h.a)} · ${days(h.rows)}</b><div class="sub">Збережено ${h.saved}</div>
+    ${h.rows.map(r=>[0,1].filter(p=>r.b[p]!==r.n[p]).map(p=>`<p>${h.rows.length>1?short(r.i)+' · ':''}${pLabel(p)}: ${esc(d.names[r.b[p]])} → ${esc(d.names[r.n[p]])}</p>`).join('')).join('')}</div>`).join('')}`;
+}
+function notifyHtml(d,u){
+  return `<h2>Сповіщення</h2><div class="result"><b>✓ Приходять у Telegram</b></div>
+    <div class="row"><button type="button" class="plain" data-a="msg" data-v="Тест у черзі. Прийде в Telegram протягом хвилини." data-k="n1">Надіслати тест</button><button type="button" class="plain" data-a="disconnect" data-k="n2">Відключити</button></div>
+    <button type="button" class="link" data-a="msg" data-v="У застосунку тут два кроки: «Відкрити Telegram» і Start." data-k="n3">Підключити інший Telegram</button>
+    ${u.msg==='disc'?`<div class="result"><b>Відключити Telegram?</b><p class="sub">Якщо сповіщення не ввімкнені на твоєму пристрої, не прийде нічого, навіть нагадування про школу.</p><div class="row"><button type="button" class="plain" data-a="msg" data-v="У макеті Telegram лишається підключеним." data-k="n7">Відключити</button><button type="button" class="primary" data-a="msg" data-v="" data-k="n8">Залишити</button></div></div>`:u.msg?`<p role="status"><b>${esc(u.msg)}</b></p>`:''}
+    <h3>Цей пристрій: про запас</h3><p class="sub">Якщо повідомлення не дійде в Telegram або ти його відключиш, воно прийде сюди.</p>
+    <button type="button" class="plain" data-a="msg" data-v="Сповіщення на цьому пристрої ввімкнено." data-k="n4">Увімкнути на цьому пристрої</button>
+    <h3>Напередодні</h3><label class="check"><input type="checkbox" data-a="rem" data-k="n5" ${d.reminders?'checked':''}>Нагадувати напередодні про школу</label>
+    ${d.reminders?`<label class="field">Час за Києвом<input type="time" value="${d.time}" data-k="n6"></label>`:''}
+    <button type="button" data-a="msg" data-v="Налаштування нагадувань збережено." data-k="n9">Зберегти нагадування</button>`;
+}
+function commentsHtml(d,u,desk){
+  const i=u.day,list=d.comments[i]||[],byId=id=>list.find(c=>c.id===id);
+  const items=list.map(c=>{
+    const q=c.reply?byId(c.reply):null,mine=c.a===d.me;
+    return `<div class="entry">${who(d,c.a)} <span class="sub">${c.t}${c.edited?' · Змінено':''}</span>
+      ${c.reply?`<div class="quote">${q?esc(q.body):'Коментар видалено'}</div>`:''}
+      ${u.editing===c.id?`<label class="field">Текст коментаря<textarea rows="3" maxlength="2000" data-model="editText" data-k="ed">${esc(u.editText)}</textarea></label><div class="row"><button type="button" class="primary" data-a="saveEdit" data-k="se">Зберегти</button><button type="button" class="plain" data-a="cancelEdit" data-k="ce">Скасувати</button></div>`:`<p>${esc(c.body)}</p>
+      <div class="sub">${c.read?'✓ Прочитано · '+c.read:mine?'Очікує підтвердження':''}</div>
+      <div class="row">${!c.read&&!mine?`<button type="button" class="primary" data-a="read" data-v="${c.id}" data-k="cr${c.id}">Позначити прочитаним</button>`:''}
+      <button type="button" class="link" data-a="reply" data-v="${c.id}" data-k="rp${c.id}">Відповісти</button>
+      ${mine?(u.removing===c.id?`<button type="button" class="plain err" data-a="remove" data-v="${c.id}" data-k="rm${c.id}">Так, видалити</button><button type="button" class="link" data-a="ask" data-v="" data-k="no${c.id}">Залишити</button>`:`<button type="button" class="link" data-a="edit" data-v="${c.id}" data-k="e${c.id}">Редагувати</button><button type="button" class="link err" data-a="ask" data-v="${c.id}" data-k="a${c.id}">Видалити</button>`):''}</div>`}
+    </div>`;
+  }).join('');
+  const rq=u.reply?byId(u.reply):null;
+  return `${desk?'<h2>Коментарі дня</h2>':`<button type="button" class="link" data-a="back" data-k="bk">← До дня</button><h2>Коментарі</h2><p class="sub">${FULL[wd(i)]}, ${num(i)} ${month(i)}</p>`}
+    ${items||'<p>На цей день ще немає коментарів.</p>'}
+    ${rq?`<div class="quote">Відповідь на: ${esc(rq.body)}</div><button type="button" class="link" data-a="reply" data-v="" data-k="nr">Скасувати відповідь</button>`:''}
+    <label class="field">${rq?'Відповідь':'Новий коментар'}<textarea rows="2" maxlength="2000" data-model="draft" data-k="dr">${esc(u.draft)}</textarea></label>
+    <button type="button" class="primary wide" data-a="add" data-k="ad" ${u.draft.trim()?'':'disabled'}>${rq?'Надіслати відповідь':'Додати коментар'}</button>`;
+}
+
+function result(cur,base,part,parent){
+  if(parent===null)return base.slice();
+  if(part==='morning')return [parent,3-parent];
+  if(part==='evening')return [3-parent,parent];
+  return [parent,parent];
+}
+function sheetHtml(d,u){
+  const s=u.sheet;
+  if(!s)return '';
+  let inner;
+  const save=(ok)=>`${s.error?`<p class="err" role="alert">Не вдалося зберегти. Графік не змінився. Перевір інтернет і спробуй ще раз.</p>`:''}
+    <button type="button" class="primary wide" data-a="save" data-k="sv" ${ok&&!s.busy?'':'disabled'}>${s.busy?'Зберігаємо…':s.error?'Спробувати ще раз':'Зберегти'}</button>`;
+  if(s.type==='one'){
+    const i=u.day,cur=d.cur[i],base=d.base[i],parts=s.p==='all'?[0,1]:[s.p];
+    const now=cur[parts[0]],next=cur.slice();
+    parts.forEach(p=>next[p]=s.pick);
+    const changed=next[0]!==cur[0]||next[1]!==cur[1];
+    const differs=parts.some(p=>cur[p]!==base[p]);
+    const title=s.p==='all'?'Увесь день':school(i)?(s.p===0?'Хто відвозить?':'Хто забирає?'):pLabel(s.p);
+    inner=`<div class="top"><div><h2>${title}</h2><p class="sub">${dayWord(i)}, ${num(i)} ${month(i)}${s.p==='all'?'':' · '+pLabel(s.p).toLowerCase()}</p></div><button type="button" class="plain" data-a="close" data-k="x" aria-label="Закрити">×</button></div>
+      <div class="choice" role="group" aria-label="${title}">${[1,2].map(p=>`<button type="button" class="p${p}" aria-pressed="${s.pick===p}" data-a="choose" data-v="${p}" data-k="c${p}"><span class="sh" aria-hidden="true"></span>${esc(d.names[p])}<small>${s.pick===p?'✓ вибрано':now===p?'зараз':'&nbsp;'}</small></button>`).join('')}</div>
+      ${differs?`<button type="button" class="link" data-a="usual" data-k="us">Повернути звичний: ${parts.map(p=>esc(d.names[base[p]])).filter((v,k,a)=>a.indexOf(v)===k).join(' / ')}</button>`:''}
+      <div class="result" role="status"><dl>${[0,1].map(p=>`<dt>${pLabel(p)}</dt><dd>${next[p]!==cur[p]?`<s>${esc(d.names[cur[p]])}</s> → ${who(d,next[p])}`:`${who(d,next[p])} <span class="sub" style="margin:0">без змін</span>`}</dd>`).join('')}</dl></div>
+      <p class="sub">${changed?`${esc(d.names[3-d.me])} отримає сповіщення про зміну.`:'Вибери інше ім’я, щоб змінити.'}</p>${save(changed)}`;
+  }else{
+    const chosen=s.parent!==undefined,rows=chosen?rangeRows(d,s):[],changed=rows.filter(r=>r.b[0]!==r.n[0]||r.b[1]!==r.n[1]).length;
+    const seg=(key,opts)=>`<div class="seg" role="group">${opts.map(([v,t])=>`<button type="button" aria-pressed="${String(s[key])===String(v)}" data-a="set" data-key="${key}" data-v="${v}" data-k="${key}${v}" ${key==='part'&&s.parent===null?'disabled':''}>${t}</button>`).join('')}</div>`;
+    inner=`<div class="top"><h2>Кілька днів</h2><button type="button" class="plain" data-a="close" data-k="x" aria-label="Закрити">×</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="field">З якого дня<input type="date" data-range="from" data-k="df" min="2026-12-21" max="2027-01-03" value="${inputDate(s.from)}"></label><label class="field">По який день<input type="date" data-range="to" data-k="dt" min="${inputDate(s.from)}" max="2027-01-03" value="${inputDate(s.to)}"></label></div>
+      <h3>Частина дня</h3>${seg('part',[['all','Весь день'],['morning','Зранку'],['evening','Увечері']])}
+      <h3>З ким дитина</h3>${seg('parent',[[1,esc(d.names[1])],[2,esc(d.names[2])],['null','Звичний графік']])}
+      ${s.part!=='all'&&chosen&&s.parent!==null?`<p><b>${s.part==='morning'?'Вечір':'Ранок'} у ці дні буде: ${esc(d.names[3-s.parent])}.</b></p>`:''}
+      ${chosen?`<h3>Що вийде · днів зі змінами: ${changed}</h3>
+      <ul class="days-preview"><li class="same"><span>День</span><span>Зранку</span><span>Увечері</span></li>${rows.map(r=>`<li class="${r.b[0]===r.n[0]&&r.b[1]===r.n[1]?'same':''}"><span>${WD[wd(r.i)]} ${num(r.i)}</span>${[0,1].map(p=>`<span class="${r.n[p]!==r.b[p]?'new':''}">${who(d,r.n[p])}</span>`).join('')}</li>`).join('')}</ul>
+      <p class="sub">${changed?'Підкреслене зміниться. '+esc(d.names[3-d.me])+' отримає сповіщення.':'Графік уже такий.'}</p>`:'<p class="sub">Вибери, з ким дитина, щоб побачити, що вийде.</p>'}${save(changed>0)}`;
+  }
+  return `<div class="veil" data-veil><div class="sheet" role="dialog" aria-modal="true" aria-label="Зміна графіка">${inner}</div></div>`;
+}
+function rangeRows(d,s){
+  const rows=[];
+  for(let i=s.from;i<=s.to;i++)rows.push({i,b:d.cur[i].slice(),n:result(d.cur[i],d.base[i],s.part,s.parent)});
+  return rows;
+}
+const toastHtml=u=>u.toast?`<div class="toast" role="status"><span>${esc(u.toast.text)}</span>${u.toast.undo?'<button type="button" data-a="undo" data-k="un">Скасувати</button>':''}<button type="button" class="x" data-a="hide" data-k="hd" aria-label="Прибрати повідомлення">×</button></div>`:'';
+
+function phoneHtml(a){
+  const u=a.u,d=a.d();
+  if(u.screen)return screenHtml(u.screen);
+  let body;
+  if(u.view==='day')body=headHtml(d,u)+stripHtml(d,u)+answerHtml(d,u)+notesHtml(d,u);
+  else body=`<div class="view">${u.view==='week'?weekHtml(d,u):u.view==='weekend'?weekendHtml(d):u.view==='more'?moreHtml(d):u.view==='comments'?commentsHtml(d,u):`<button type="button" class="link" data-a="view" data-v="more" data-k="bk">← Ще</button>${u.view==='history'?historyHtml(d):notifyHtml(d,u)}`}</div>`;
+  const tab=['history','notify'].includes(u.view)?'more':u.view==='comments'?'day':u.view;
+  return `<div class="app">${u.banner?'<div class="banner"><span>Доступна нова версія X-space</span><button type="button" class="primary">Оновити</button><button type="button" class="plain">Пізніше</button></div>':''}<div class="body ${u.dir}">${body}</div>${toastHtml(u)}
+    <nav class="tabs" aria-label="Розділи">${[['day','День'],['week','Тиждень'],['weekend','Вихідні'],['more','Ще']].map(([v,t])=>`<button type="button" data-a="view" data-v="${v}" data-k="n-${v}" ${tab===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav>${sheetHtml(d,u)}</div>`;
+}
+function deskHtml(a){
+  const u=a.u,d=a.d();
+  if(u.screen)return screenHtml(u.screen);
+  const side=u.view==='history'?`<section>${historyHtml(d)}</section>`:u.view==='notify'?`<section>${notifyHtml(d,u)}</section>`:u.view==='comments'?`<section>${commentsHtml(d,u)}</section>`:`<section>${weekHtml(d,u,true)}</section>`;
+  return `<div class="app"><div class="dtop"><span class="brand">X-space</span>
+    ${[['day','Календар'],['history','Історія змін'],['notify','Сповіщення']].map(([v,t])=>`<button type="button" data-a="view" data-v="${v}" data-k="d-${v}" ${(['history','notify'].includes(u.view)?u.view:'day')===v?'aria-current="page"':''}>${t}</button>`).join('')}
+    ${who(d,d.me)}<button type="button" data-a="out" data-k="d-out">Вийти</button></div>
+    <div class="dmain"><div class="dleft ${u.dir}">${headHtml(d,u)}${answerHtml(d,u)}${notesHtml(d,u)}</div><div class="panel">${side}</div></div>${toastHtml(u)}${sheetHtml(d,u)}</div>`;
+}
+function screenHtml(kind){
+  if(kind==='loading')return `<div class="app" role="status" aria-label="Завантажуємо календар"><div class="head"><span></span><h2>X-space<small>Завантажуємо календар…</small></h2><span></span></div><div class="skel" style="flex:1;margin-bottom:8px"></div><div class="skel" style="height:76px;margin-bottom:8px"></div><div class="skel" style="height:140px;margin:0 16px 16px"></div></div>`;
+  if(kind==='fail')return `<div class="app"><div class="center"><h2>Календар не завантажився</h2><p role="alert">Перевір інтернет і спробуй ще раз.</p><button type="button" class="primary">Спробувати ще раз</button></div></div>`;
+  if(kind==='nofamily')return `<div class="app"><div class="center"><h2>Вхід виконано</h2><p>Цей акаунт ще не додано до сімейного календаря.</p><button type="button" class="plain">Вийти</button></div></div>`;
+  return `<div class="app"><form class="center" data-login><div class="login-mark" aria-hidden="true"><span class="sh p1"></span><span class="sh p2"></span></div><h2>X-space<br>Сімейний календар</h2>
+    <label class="field">Email<input type="email" autocomplete="username"></label><label class="field">Пароль<input type="password" autocomplete="current-password"></label>
+    <button type="submit" class="primary">Увійти</button><button type="button" class="plain" data-a="in">Увійти через Google</button></form></div>`;
+}
+
+function fit(root){
+  root.querySelectorAll('.hero .name').forEach(el=>{
+    el.style.fontSize='';
+    let size=parseFloat(getComputedStyle(el).fontSize);
+    const hero=el.closest('.hero');
+    while(size>34&&(el.scrollWidth>el.clientWidth||hero.scrollHeight>hero.clientHeight+1||(el.textContent.length<9&&el.offsetHeight>size*1.4))){size-=4;el.style.fontSize=size+'px'}
+  });
+}
+function render(a){
+  const focused=a.root.contains(document.activeElement)?document.activeElement.dataset.k:null;
+  const scroller=a.root.querySelector(a.wide?'.panel':'.body'),top=scroller?scroller.scrollTop:0,sh=a.root.querySelector('.sheet'),st=sh?sh.scrollTop:0;
+  a.root.innerHTML=a.wide?deskHtml(a):phoneHtml(a);
+  fit(a.root);
+  const s2=a.root.querySelector(a.wide?'.panel':'.body');
+  if(s2)s2.scrollTop=a.u.keep?top:0;
+  const sheet=a.root.querySelector('.sheet');
+  if(sheet){sheet.scrollTop=st;a.root.querySelectorAll('.app>:not(.veil)').forEach(n=>n.inert=true)}
+  if(focused||a.u.focus){
+    const t=a.root.querySelector(`[data-k="${a.u.focus||focused}"]:not(:disabled)`)||a.root.querySelector('.sheet button,[data-k="hero"]');
+    if(t)t.focus({preventScroll:true});
+  }
+  if(a.u.reveal){
+    const el=a.root.querySelector(a.u.reveal),box=el&&el.closest('.body,.dleft,.panel');
+    if(box){
+      const e=el.getBoundingClientRect(),b=box.getBoundingClientRect(),k=b.height/box.offsetHeight||1;
+      if(e.bottom>b.bottom)box.scrollTop+=(e.bottom-b.bottom)/k;
+      else if(e.top<b.top)box.scrollTop-=(b.top-e.top)/k;
+    }
+  }
+  a.u.dir='';a.u.focus=null;a.u.keep=false;a.u.reveal=null;
+}
+const renderLive=except=>apps.filter(a=>a.live).forEach(a=>{if(a!==except)a.u.keep=true;render(a)});
+
+function go(u,day){
+  u.dir=day>u.day?'in-right':day<u.day?'in-left':'';
+  u.day=Math.max(0,Math.min(13,day));
+  u.reply=null;u.editing=null;u.removing=null;u.draft='';
+}
+function apply(rows){
+  rows.forEach(r=>D.cur[r.i]=r.n.slice());
+  D.history.unshift({a:D.me,saved:'25 груд',rows});
+}
+function save(a){
+  const u=a.u,s=u.sheet;
+  if(!s||s.busy)return;
+  s.busy=true;s.error=false;u.keep=true;render(a);
+  setTimeout(()=>{
+    if(u.sheet!==s)return;
+    let rows;
+    if(s.type==='one'){
+      const n=D.cur[u.day].slice();
+      (s.p==='all'?[0,1]:[s.p]).forEach(p=>n[p]=s.pick);
+      rows=[{i:u.day,b:D.cur[u.day].slice(),n}];
+    }else rows=rangeRows(D,s).filter(r=>r.b[0]!==r.n[0]||r.b[1]!==r.n[1]);
+    apply(rows);
+    u.sheet=null;
+    if(s.type==='range'){u.view=a.wide?'day':'week';u.day=rows[0].i}
+    const first=rows[0].i,lastDay=rows[rows.length-1].i;
+    const partName=s.type==='one'?(s.p==='all'?'увесь день':pLabel(s.p).toLowerCase()):{all:'увесь день',morning:'зранку',evening:'увечері'}[s.part];
+    const to=s.type==='one'?s.pick:s.parent;
+    const rest=s.type==='range'&&to!==null&&s.part!=='all'?`, ${s.part==='morning'?'увечері':'зранку'} ${D.names[3-to]}`:'';
+    const span=first===lastDay?short(first):short(first)+' – '+short(lastDay);
+    const text=to===null?`${span}: тепер звичний графік`:`${span}, ${partName}: тепер ${D.names[to]}${rest}`;
+    u.reveal=u.view==='week'?'.tr.just':s.type==='one'&&s.p!=='all'?`.answer [data-v="${s.p}"]`:'.hero';
+    u.toast={text,undo:rows};
+    u.focus='un';
+    renderLive(a);
+  },600);
+}
+const actions={
+  step:(a,v)=>go(a.u,a.u.day+Number(v)),
+  pick:(a,v)=>go(a.u,Number(v)),
+  week:(a,v)=>go(a.u,a.u.day+Number(v)),
+  open:(a,v)=>{go(a.u,Number(v));a.u.view='day';if(!a.wide)a.u.focus='hero'},
+  today:a=>{go(a.u,home(a.d()));a.u.view='day';a.u.focus='hero'},
+  view:(a,v)=>{a.u.view=v;a.u.msg='';if(v==='day')go(a.u,home(a.d()))},
+  change:(a,v)=>{const p=v==='all'?'all':Number(v);a.u.sheet={type:'one',p,pick:a.d().cur[a.u.day][p==='all'?0:p]};a.u.focus='c'+(3-a.u.sheet.pick)},
+  choose:(a,v)=>{a.u.sheet.pick=Number(v);a.u.sheet.error=false;a.u.keep=true},
+  usual:a=>{const s=a.u.sheet;s.pick=a.d().base[a.u.day][s.p==='all'?0:s.p];a.u.keep=true},
+  range:a=>{a.u.sheet={type:'range',from:a.u.day,to:a.u.day,part:'all',parent:undefined};a.u.focus='df';a.u.keep=true},
+  set:(a,v,el)=>{const k=el.dataset.key;a.u.sheet[k]=k==='parent'?(v==='null'?null:Number(v)):v;a.u.keep=true},
+  close:a=>{a.u.focus=a.u.sheet.type==='one'?(a.u.sheet.p==='all'||a.u.sheet.p===nextPeriod(a.d(),a.u.day)?'hero':'o'+a.u.sheet.p):null;a.u.sheet=null;a.u.keep=true},
+  undo:a=>{const rows=a.u.toast.undo.map(r=>({i:r.i,b:r.n.slice(),n:r.b.slice()}));apply(rows);a.u.toast={text:'Повернули, як було.'};a.u.keep=true},
+  hide:a=>{a.u.toast=null;a.u.keep=true},
+  comments:a=>{a.u.view='comments';if(!a.wide)a.u.focus='bk'},
+  back:a=>{a.u.view='day';a.u.reply=null;a.u.focus='cm'},
+  read:(a,v)=>{D.comments[a.u.day].find(c=>c.id===Number(v)).read='25 груд, '+nowTime(D);a.u.keep=true},
+  reply:(a,v)=>{a.u.reply=v?Number(v):null;a.u.focus='dr';a.u.keep=true},
+  add:a=>{const u=a.u,list=D.comments[u.day]||(D.comments[u.day]=[]);if(!u.draft.trim())return;list.push({id:Date.now(),a:D.me,t:'25 груд, '+nowTime(D),body:u.draft.trim(),read:null,reply:u.reply});u.draft='';u.reply=null;u.keep=true},
+  edit:(a,v)=>{a.u.editing=Number(v);a.u.editText=D.comments[a.u.day].find(c=>c.id===Number(v)).body;a.u.focus='ed';a.u.keep=true},
+  cancelEdit:a=>{a.u.editing=null;a.u.keep=true},
+  saveEdit:a=>{const c=D.comments[a.u.day].find(c=>c.id===a.u.editing);if(a.u.editText.trim()){c.body=a.u.editText.trim();c.edited=true}a.u.editing=null;a.u.keep=true},
+  ask:(a,v)=>{a.u.removing=v?Number(v):null;a.u.keep=true},
+  remove:(a,v)=>{D.comments[a.u.day]=D.comments[a.u.day].filter(c=>c.id!==Number(v));a.u.removing=null;a.u.keep=true},
+  msg:(a,v)=>{a.u.msg=v;a.u.keep=true},
+  disconnect:a=>{a.u.msg='disc';a.u.keep=true},
+  rem:a=>{D.reminders=!D.reminders;a.u.keep=true},
+  out:a=>{a.u.screen='login'},
+  in:a=>{a.u.screen=null}
+};
+function wire(a){
+  const r=a.root;
+  r.addEventListener('click',e=>{
+    if(a.swiped){a.swiped=false;return}
+    if(e.target.hasAttribute('data-veil')&&!a.u.sheet.busy){actions.close(a);render(a);return}
+    const el=e.target.closest('[data-a]');
+    if(!el||el.disabled)return;
+    const name=el.dataset.a;
+    if(name==='save'){save(a);return}
+    actions[name](a,el.dataset.v,el);
+    if(['read','add','saveEdit','remove','undo','rem'].includes(name))renderLive(a);else render(a);
+  });
+  r.addEventListener('input',e=>{
+    const k=e.target.dataset.model;
+    if(!k)return;
+    a.u[k]=e.target.value;
+    const b=r.querySelector('[data-a="add"]');
+    if(b)b.disabled=!a.u.draft.trim();
+  });
+  r.addEventListener('change',e=>{
+    const k=e.target.dataset.range;
+    if(!k||!e.target.value)return;
+    const s=a.u.sheet,n=Math.max(0,Math.min(13,fromInput(e.target.value)));
+    if(k==='from'){if(s.from===s.to||s.to<n)s.to=n;s.from=n}else s.to=Math.max(s.from,n);
+    a.u.keep=true;render(a);
+  });
+  r.addEventListener('submit',e=>{e.preventDefault();a.u.screen=null;render(a)});
+  r.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&a.u.sheet&&!a.u.sheet.busy){actions.close(a);render(a);return}
+    if(a.u.sheet||e.target.matches('input,textarea,select'))return;
+    if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&(a.u.view==='day'||a.wide)){e.preventDefault();go(a.u,a.u.day+(e.key==='ArrowLeft'?-1:1));render(a)}
+  });
+  let x=null,y=0,zone=null;
+  r.addEventListener('pointerdown',e=>{const z=e.target.closest('[data-swipe]');a.swiped=false;if(!z){x=null;return}x=e.clientX;y=e.clientY;zone=z.dataset.swipe});
+  r.addEventListener('pointerup',e=>{
+    if(x===null)return;
+    const dx=e.clientX-x,dy=e.clientY-y;x=null;
+    if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    a.swiped=true;setTimeout(()=>a.swiped=false,50);
+    go(a.u,a.u.day+(dx<0?1:-1)*(zone==='week'?7:1));render(a);
+  });
+  r.addEventListener('dragstart',e=>e.preventDefault());
+}
+function make(root,opts){
+  const a={root,wide:false,live:false,u:newUi(),d:()=>D,...opts};
+  apps.push(a);wire(a);render(a);
+  return a;
+}
+const phone=make(document.getElementById('phone'),{live:true});
+const desk=make(document.getElementById('desk'),{live:true,wide:true});
+
+function still(title,ui,data){
+  const fig=document.createElement('figure');
+  fig.className='state';
+  fig.innerHTML=`<figcaption>${title}</figcaption><div class="scroll"><div class="frame phone"></div></div>`;
+  document.getElementById('states').append(fig);
+  const d=data||seed();
+  make(fig.querySelector('.frame'),{u:{...newUi(),...ui},d:()=>d});
+}
+const long=seed();long.names={1:'Олександра-Вікторія',2:'Костянтин-Володимир'};long.me=2;
+long.comments[4][1].body='Сьогодні заберу пізніше, бо тренування перенесли. Візьми, будь ласка, з собою змінне взуття, спортивну форму й пляшку води.';
+still('Завантаження',{screen:'loading'});
+still('Не вдалося завантажити',{screen:'fail'});
+still('Збереження',{sheet:{type:'one',p:1,pick:1,busy:true}});
+still('Помилка збереження',{sheet:{type:'one',p:1,pick:1,error:true}});
+still('День без коментарів, зміна вручну (вт 29)',{day:8});
+still('Вихідний, не сьогодні (сб 26)',{day:5});
+const evening=seed();evening.clock=20;
+still('20:00 — автоматично показано завтра',{day:5},evening);
+still('Інший день (пт 1 січня)',{day:11});
+still('Довгі імена',{},long);
+still('Доступна нова версія',{banner:true});
+still('Сторінка входу',{screen:'login'});
+still('Акаунт не додано до календаря',{screen:'nofamily'});
+
+const refit=()=>apps.forEach(a=>fit(a.root));
+let refitTimer;
+window.addEventListener('resize',()=>{clearTimeout(refitTimer);refitTimer=setTimeout(refit,100)});
+document.fonts.ready.then(refit);
+function syncClock(){document.querySelectorAll('[data-clock]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.clock)===D.clock))}
+document.querySelectorAll('[data-clock]').forEach(b=>b.addEventListener('click',()=>{const was=home(D);D.clock=Number(b.dataset.clock);apps.filter(a=>a.live&&a.u.day===was).forEach(a=>a.u.day=home(D));syncClock();renderLive()}));
+document.getElementById('reset').addEventListener('click',()=>{D=seed();phone.u=newUi();desk.u=newUi();syncClock();renderLive()});
+syncClock();
+window.proto={phone,desk};
+</script>
+</body>
+</html>
