@@ -1,0 +1,17 @@
+_format_version: "2.1"
+services:
+  - name: auth
+    url: http://auth:9999
+    routes:
+      - name: auth
+        paths: [/auth/v1]
+  - name: rest
+    url: http://rest:3000
+    routes:
+      - name: rest
+        paths: [/rest/v1]
+plugins:
+  - name: cors
+    config:
+      origins: ["http://127.0.0.1:5173", "http://localhost:5173"]
+      methods: [GET, POST, HEAD, OPTIONS, PATCH, PUT, DELETE]
