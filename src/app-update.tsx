@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 declare const __XSPACE_BUILD_ID__: string | null
 
-export function AppUpdate({ hasDraft }: { hasDraft: boolean }) {
+export function useAppUpdate() {
   const [available, setAvailable] = useState<string>()
   const [deferred, setDeferred] = useState<string>()
 
@@ -51,7 +51,14 @@ export function AppUpdate({ hasDraft }: { hasDraft: boolean }) {
     return () => window.clearTimeout(timer)
   }, [deferred])
 
-  if (!available || deferred === available) return null
+  return {
+    available: Boolean(available) && deferred !== available,
+    later: () => setDeferred(available),
+  }
+}
+
+export function AppUpdate({ update, hasDraft }: { update: ReturnType<typeof useAppUpdate>; hasDraft: boolean }) {
+  if (!update.available) return null
   return <aside className="notice update-banner" aria-label="Оновлення X-space">
     <div role="status">
       <strong>Доступна нова версія X-space</strong>
@@ -60,7 +67,7 @@ export function AppUpdate({ hasDraft }: { hasDraft: boolean }) {
     <div className="update-actions">
       <button className="primary" type="button" disabled={hasDraft}
         onClick={() => window.location.reload()}>Оновити</button>
-      <button className="quiet" type="button" onClick={() => setDeferred(available)}>Пізніше</button>
+      <button className="quiet" type="button" onClick={update.later}>Пізніше</button>
     </div>
   </aside>
 }

@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>X-space: варіант B «Ритм»</title>
+<style>
+:root{
+  --paper:#f3f4ef;--sheet:#fffffd;--ink:#14181d;--soft:#4d545c;--line:#c6cbc3;--hair:#e1e4dc;
+  --p1:#1e4c9e;--p1w:#dbe6fa;--p1i:#12346e;
+  --p2:#a8410b;--p2w:#fbe2d0;--p2i:#6f2a06;
+  --bad:#8c2419;
+  --num:"Barlow Semi Condensed",Bahnschrift,"DIN Alternate","Roboto Condensed","Noto Sans",sans-serif;
+  color:var(--ink);background:#e4e6df;
+  font:15px/1.35 "Avenir Next","Segoe UI","Noto Sans",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:wait;opacity:.6}
+:is(button,input,textarea,[tabindex]):focus-visible{outline:3px solid var(--ink);outline-offset:-5px;box-shadow:inset 0 0 0 6px #fff}
+h1,h2,h3,p{margin:0}
+.doc{max-width:1240px;margin:0 auto;padding:28px 0 60px}
+.pad{padding:0 16px}
+.doc h1{font:600 34px/1.05 var(--num);letter-spacing:-.01em}
+.intro{max-width:66ch;margin-top:10px;color:#333a41}
+.doc>h2,.doc .pad>h2{font:600 20px var(--num);margin:36px 0 12px;border-top:2px solid var(--ink);padding-top:10px}
+.scroller{overflow-x:auto;padding:4px 0 10px}
+.phone{width:375px;height:812px;margin:0 auto;position:relative;overflow:hidden;background:var(--paper);border:1px solid var(--ink);box-shadow:0 0 0 7px var(--ink),0 18px 40px #0003;border-radius:2px}
+.desk{width:100%;min-width:1040px;max-width:1200px;margin:0 auto;position:relative;background:var(--paper);border:1px solid var(--ink)}
+.states{display:flex;flex-wrap:wrap;gap:30px 24px;justify-content:center}
+.state{margin:0;width:375px}
+.state figcaption{font:600 16px var(--num);margin-bottom:12px}
+.state .phone{height:740px;box-shadow:none}
+
+.parent-1{--c:var(--p1);--w:var(--p1w);--i:var(--p1i)}
+.parent-2{--c:var(--p2);--w:var(--p2w);--i:var(--p2i)}
+.shape{display:inline-block;flex:0 0 auto;width:10px;height:10px;background:currentColor;border-radius:50%}
+.parent-2 .shape,.shape.parent-2{border-radius:1px}
+.shape.parent-1,.shape.parent-2{color:var(--c)}
+
+.app{height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:2px;padding:0 4px 0 12px;height:48px;flex:0 0 auto;border-bottom:1px solid var(--ink);background:var(--sheet)}
+.brand{font:700 20px var(--num);letter-spacing:-.02em;margin-right:auto;display:flex;align-items:center;gap:7px}
+.brand i{width:22px;height:8px;border-radius:5px;background:linear-gradient(90deg,var(--p1) 50%,var(--p2) 50%)}
+.bar button{min-height:44px;padding:0 9px;font-size:14px;font-weight:600}
+.answer{padding:9px 12px 8px;background:var(--sheet);border-bottom:1px solid var(--ink);flex:0 0 auto}
+.answer .when{font-size:13px;color:var(--soft)}
+.answer h2{font:inherit}
+.route{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);align-items:center;margin:6px 0 7px}
+.stop{border-left:6px solid var(--c);padding:1px 0 1px 8px;min-width:0}
+.stop small{display:block;font-size:12.5px;color:var(--soft);line-height:1.2}
+.stop b{display:flex;align-items:center;gap:7px;font:700 27px/1.1 var(--num);color:var(--i);overflow-wrap:anywhere}
+.stop b.long{font-size:17px}
+.stop b .shape{width:13px;height:13px;color:var(--c)}
+.link{height:2px;background:var(--ink);position:relative;margin:0 8px}
+.link::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--ink);border-right:0}
+.next{font-size:13.5px;line-height:1.35}
+.next b{font-weight:700}
+
+.head{display:grid;grid-template-columns:52px 1fr 1fr 44px;align-items:center;height:46px;flex:0 0 auto;border-bottom:2px solid var(--ink)}
+.head span{font-size:12px;line-height:1.15;padding-left:8px;color:var(--soft)}
+.head span b{display:block;color:var(--ink);font:700 15px var(--num)}
+.nav{height:44px;font:700 22px var(--num)}
+.ribbon{flex:1;min-height:0;overflow-y:auto;background:var(--paper)}
+.row{display:grid;grid-template-columns:52px 1fr 1fr 44px;height:44px;position:relative}
+.row.week-start{margin-top:8px;border-top:2px solid var(--ink);height:46px}
+.row.week-start:first-child{margin-top:0;border-top:0;height:44px}
+.date{display:flex;flex-direction:column;justify-content:center;align-items:center;border-bottom:1px solid var(--hair);font:600 11px/1.05 var(--num);color:var(--soft)}
+.date b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.row.today .date{background:var(--ink);color:#fff}
+.row.today .date b{color:#fff}
+.row.today::after{content:"";position:absolute;inset:0;border:2px solid var(--ink);pointer-events:none;z-index:2}
+.cell{position:relative;display:flex;align-items:center;gap:7px;padding:0 6px 0 11px;text-align:left;min-width:0;background:var(--c);color:#fff;border-bottom:1px solid #ffffff55;font-weight:700;font-size:14px;line-height:1.1;user-select:none}
+.cell>.name{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;min-width:0}
+.cell small{font:600 11.5px var(--num);flex:0 0 auto}
+.cell.long{font-size:12px;gap:5px;padding-left:8px;padding-right:2px}
+.score .cell.long{font-size:10.5px;padding:2px 1px}
+.cell.past{background:var(--w);color:var(--i);border-bottom-color:#fff}
+.cell.changed::before{content:"";position:absolute;right:0;top:0;border:8px solid transparent;border-top-color:#fff;border-right-color:#fff;z-index:1}
+.cell.changed.past::before{border-top-color:var(--ink);border-right-color:var(--ink)}
+.cell.selected{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px #fff}
+.cell.preview{background-image:repeating-linear-gradient(135deg,#0000 0 7px,#00000038 7px 11px)}
+.cell.preview.past{background-image:repeating-linear-gradient(135deg,#0000 0 7px,#ffffffb0 7px 11px)}
+.node{position:absolute;z-index:3;width:15px;height:15px;border-radius:50%;background:#fff;border:4px solid var(--ink);pointer-events:none}
+.node.mid{left:-8px;top:50%;margin-top:-8px}
+.node.top{left:calc(100% - 26px);top:-8px}
+.talk{display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--hair);min-height:44px}
+.bubble{min-width:24px;height:21px;padding:0 5px;border:1.5px solid #737a70;border-radius:5px;position:relative;font:700 12px/18px var(--num);color:var(--soft);text-align:center}
+.bubble::after{content:"";position:absolute;left:5px;bottom:-5px;width:6px;height:6px;border-left:1.5px solid;border-bottom:0;border-color:inherit;transform:skewY(-40deg)}
+.bubble.has{background:var(--ink);border-color:var(--ink);color:#fff}
+.bubble.unread::before{content:"";position:absolute;right:-5px;top:-5px;width:9px;height:9px;background:#f2c200;border:1.5px solid var(--ink);transform:rotate(45deg)}
+.legend{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;padding:4px 12px;min-height:26px;font-size:12px;color:var(--soft);background:var(--sheet);border-top:1px solid var(--line)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend .n{width:11px;height:11px;border:3px solid var(--ink);border-radius:50%;background:#fff}
+.legend .m{border:6px solid transparent;border-top-color:var(--ink);border-right-color:var(--ink)}
+.legend button{margin-left:auto;min-height:44px;font-weight:700;color:var(--ink);text-decoration:underline}
+
+.sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;max-height:78%;overflow:auto;background:var(--sheet);border-top:3px solid var(--ink);box-shadow:0 -8px 24px #0002;animation:up .18s ease-out}
+.sheet.tall{height:74%}
+@keyframes up{from{transform:translateY(14px)}}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:2px 4px 0 12px;position:sticky;top:0;background:var(--sheet);z-index:1}
+.sheet-head h3{font:700 19px/1.15 var(--num);margin-right:auto;min-width:0;padding:6px 0}
+.x{width:44px;height:44px;font-size:24px;flex:0 0 auto}
+.body{padding:4px 12px 12px;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.seg{display:flex;border:1.5px solid var(--ink)}
+.seg button{flex:1;min-width:0;min-height:44px;padding:2px 6px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:14px;line-height:1.1;overflow-wrap:anywhere;border-left:1.5px solid var(--ink)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button[aria-pressed=true].parent-1,.seg button[aria-pressed=true].parent-2{background:var(--c)}
+.seg button[aria-pressed=false] .shape{color:var(--c)}
+.label{font-size:12px;color:var(--soft);margin-bottom:-5px}
+.plain{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-align:left;justify-self:start}
+.outline{min-height:44px;border:1.5px solid var(--ink);font-weight:700;padding:0 14px}
+.primary{min-height:48px;background:var(--ink);color:#fff;font-weight:700;padding:0 18px;border:0}
+.result{font-size:13.5px;border-left:4px solid var(--ink);padding-left:9px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.actions .primary{flex:1}
+.err{color:var(--bad);font-weight:700;font-size:13.5px}
+.note{font-size:12.5px;color:var(--soft)}
+.toast{flex:0 0 auto;background:var(--ink);color:#fff;padding:8px 6px 8px 12px;display:flex;gap:8px;align-items:center;font-size:13.5px;animation:up .18s ease-out}
+.sheet .toast{margin:0 12px 8px}
+.cell.now{box-shadow:inset 0 -5px 0 var(--ink)}
+.sheet.edit{max-height:max(calc(100% - 320px),340px)}
+.sheet .actions.stick{position:sticky;bottom:0;background:var(--sheet);margin:0 -12px -12px;padding:8px 12px 12px}
+.days{margin:0;padding-left:18px;font-size:13.5px}
+.route.one{grid-template-columns:minmax(0,1fr)}
+.sheet-head h3[tabindex]:focus-visible,.panel h3[tabindex]:focus-visible{outline-offset:0;box-shadow:none}
+.toast p{margin-right:auto;min-width:0}
+.toast button{flex:0 0 auto;min-height:44px;min-width:44px;color:#fff;font-weight:700;padding:0 8px}
+.toast .undo{background:#fff;color:var(--ink)}
+.toast :focus-visible{outline-color:#f2c200;box-shadow:none}
+.comment{border-left:5px solid var(--c);padding:2px 0 2px 10px;overflow-wrap:anywhere}
+.comment header{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--soft)}
+.comment header b{color:var(--i);font-size:14px;display:flex;gap:5px;align-items:center}
+.comment header .shape{color:var(--c)}
+.receipt{margin-top:6px;display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--soft)}
+textarea,input{width:100%;background:#fff;border:1.5px solid #767d83;padding:10px;border-radius:0}
+textarea{resize:vertical}
+.field{display:grid;gap:3px;font-weight:700;font-size:13px}
+ul.plainlist{list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.entry{border-top:1.5px solid var(--ink);padding-top:8px}
+.channel{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.skel{background:linear-gradient(90deg,#dde0d8,#eceee8,#dde0d8);background-size:200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.center{padding:28px 20px;display:grid;gap:12px;justify-items:start}
+.center h2{font:700 24px/1.1 var(--num)}
+.login{padding:44px 24px;display:grid;gap:14px;align-content:start}
+.login .brand{font-size:28px;margin:0}
+.login h2{font:700 34px/1.02 var(--num);margin:8px 0}
+.track{height:36px;display:flex;align-items:center;margin-bottom:6px}
+.track i{height:12px;flex:1;background:var(--p1)}
+.track i+i{background:var(--p2)}
+.track b{width:28px;height:28px;border-radius:50%;background:#fff;border:7px solid var(--ink);margin:0 -10px;z-index:1}
+
+.desk .app{height:auto}
+.desk .bar{height:56px;padding:0 16px 0 24px}
+.top{display:grid;grid-template-columns:440px minmax(0,1fr);background:var(--sheet);border-bottom:1px solid var(--ink)}
+.desk .answer{border:0;border-right:1px solid var(--line);padding:12px 24px}
+.desk .stop b{font-size:34px}
+.desk .stop b.long{font-size:22px}
+.tomorrow{padding:12px 24px;display:grid;align-content:center;gap:6px;font-size:16px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:0 16px 24px;align-items:start}
+.main>div{min-width:0}
+.side{position:sticky;top:0;padding-top:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1060px){.scroller.wide{overflow:visible}}
+.score-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 0}
+.score-tools h3{font:700 20px var(--num);min-width:150px;text-align:center}
+.score-tools .legend{border:0;background:none;padding:0;margin-left:auto}
+.score{display:grid;grid-template-columns:80px repeat(14,minmax(0,1fr));grid-template-rows:48px 64px 64px 46px;background:var(--sheet);border:1px solid var(--ink)}
+.score>.lane{grid-column:1;display:flex;flex-direction:column;justify-content:center;padding-left:10px;font-size:12px;color:var(--soft);border-right:2px solid var(--ink)}
+.lane b{font:700 16px var(--num);color:var(--ink)}
+.score .date{border-bottom:2px solid var(--ink)}
+.score .date.today{background:var(--ink);color:#fff}
+.score .date.today b{color:#fff}
+.score .cell{flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:2px 3px;text-align:center;font-size:12.5px;border-right:1px solid #ffffff55;width:100%;height:100%}
+.score .cell.past{border-right-color:#fff}
+.score .wrap{position:relative;min-width:0}
+.score .ws{border-left:4px solid var(--ink)}
+.score .node.mid{left:50%;margin-left:-8px;top:-8px;margin-top:0}
+.score .node.top{left:-8px;top:50%;margin-top:-8px}
+.score .talk{border:0;border-top:1px solid var(--line)}
+.below{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;padding-top:16px;align-items:start}
+.panel{background:var(--sheet);border-top:3px solid var(--ink);min-width:0}
+.panel .sheet-head{position:static}
+.drawer{position:absolute;z-index:8;top:0;right:0;bottom:0;width:420px;overflow:auto;background:var(--sheet);border-left:3px solid var(--ink);box-shadow:-10px 0 30px #0002}
+
+@media (max-width:520px){#live{height:min(812px,100dvh)}.phone,.state{margin-left:auto;margin-right:auto}.scroller.phones{padding:10px 0 16px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="doc">
+  <div class="pad">
+    <h1>Варіант B «Ритм»</h1>
+    <p class="intro">Графік це одна стрічка на два тижні: ранок і вечір поруч, колір і форма кажуть, з ким дитина, а кружечок позначає передачу. Відповідь про сьогодні стоїть над стрічкою. Щоб щось змінити, не треба форми з датами: торкаєшся клітинки (або першої й останньої) і одразу на стрічці бачиш, що вийде.</p>
+    <h2>Прототип: телефон 375 × 812</h2>
+  </div>
+  <div class="scroller phones"><div class="phone" id="live"></div></div>
+  <div class="pad"><h2>Комп’ютер: 1200</h2><p class="note">Та сама стрічка лежить горизонтально: тиждень читається зліва направо, вихідні займають обидві смуги. Теж натискається.</p></div>
+  <div class="scroller wide"><div class="desk" id="desk"></div></div>
+  <div class="pad"><h2>Стани</h2></div>
+  <div class="scroller"><div class="states" id="states"></div></div>
+</main>
+<script>
+const DAY=864e5, TODAY='2026-12-25', MONDAY='2026-12-21';
+const t=d=>Date.parse(d+'T00:00:00Z'), add=(d,n)=>new Date(t(d)+n*DAY).toISOString().slice(0,10);
+const dow=d=>new Date(t(d)).getUTCDay(), isWeekend=d=>dow(d)%6===0, num=d=>+d.slice(8);
+const WD=['нд','пн','вт','ср','чт','пт','сб'];
+const WDL=['неділя','понеділок','вівторок','середа','четвер','п’ятниця','субота'];
+const MS=['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','груд'];
+const short=d=>num(d)+' '+MS[+d.slice(5,7)-1];
+const range=(a,b)=>a===b?short(a):short(a)+' – '+short(b);
+const other=p=>p===1?2:1;
+const WEEK_A=[[1,2],[2,2],[2,1],[1,1],[1,2],[2,2],[2,2]];
+const base=d=>{const w=Math.round((t(add(d,-((dow(d)+6)%7)))-t(MONDAY))/(7*DAY));const s=WEEK_A[(dow(d)+6)%7];const f=((w%2)+2)%2?other:x=>x;return{morning:f(s[0]),evening:f(s[1])}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PARTS={all:'Весь день',morning:'Зранку',evening:'Увечері'};
+
+function App(root,opts={}){
+  const desk=!!opts.desk;
+  const names=opts.names||{1:'Тато',2:'Мама'};
+  const NOW=opts.today||TODAY;
+  const s={multi:false,note:'',offset:0,over:{'2026-12-29':{morning:1,evening:2}},sel:null,part:'all',who:null,sheet:null,cday:NOW,busy:false,error:'',toast:null,draft:'',reply:null,editing:null,editText:'',
+    comments:{[TODAY]:[
+      {id:1,a:2,time:'25 груд, 14:10',text:'Сьогодні заберу о 17:30, буде тренування.'},
+      {id:2,a:1,time:'25 груд, 13:05',text:'Форма в синьому рюкзаку.',read:'25 груд, 13:20'}]},
+    history:[{who:1,saved:'24 груд',changes:[{day:'2026-12-29',bm:1,am:1,be:1,ae:2}]}],reminder:true,time:'20:00'};
+  Object.assign(s,opts.state||{});
+  let nextId=3, drag=null, lastKey=null, pinned=false;
+  const get=d=>s.over[d]||base(d);
+  const changed=(d,v,part)=>v[part]!==base(d)[part];
+  const person=p=>`<span class="parent-${p}"><span class="shape parent-${p}"></span> ${esc(names[p])}</span>`;
+
+  function selection(){
+    if(!s.sel)return null;
+    const [a,b]=[s.sel.a.d,s.sel.b?s.sel.b.d:s.sel.a.d].sort();
+    const days=[];for(let d=a;d<=b;d=add(d,1))days.push(d);
+    return{from:a,to:b,days,weekendOnly:days.every(isWeekend)};
+  }
+  function future(){
+    const sel=selection();const out={};
+    if(!sel||s.who===null)return out;
+    for(const d of sel.days){
+      const part=sel.weekendOnly?'all':s.part;
+      out[d]=s.who==='base'?base(d):{morning:part==='evening'?other(s.who):s.who,evening:part==='morning'?other(s.who):s.who};
+    }
+    return out;
+  }
+
+  const GEN=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+  const WITH={'Мама':'з мамою','Тато':'з татом'};
+  const withWho=(start,p)=>WITH[names[p]]?`${start} <b>${WITH[names[p]]}</b>`:`${start}: <b>${esc(names[p])}</b>`;
+  function nextHandoff(){
+    let prev=get(NOW).evening;
+    for(let i=1;i<60;i++){
+      const d=add(NOW,i),v=get(d);
+      if(v.morning!==prev)return{d,p:v.morning,at:'morning'};
+      if(v.evening!==v.morning)return{d,p:v.evening,at:'evening'};
+      prev=v.evening;
+    }
+  }
+  const nextText=()=>{
+    const n=nextHandoff();if(!n)return'';
+    const when=`${WD[dow(n.d)]} ${short(n.d)}`;
+    const who=esc(names[n.p]);
+    if(isWeekend(n.d))return`Наступна передача: <b>${when}</b>, дитина переходить до: ${who}.`;
+    return`Наступна передача: <b>${when}</b>, ${n.at==='morning'?'відвозить':'забирає'} ${who}.`;
+  };
+  const tomorrowText=()=>{
+    const d=add(NOW,1),v=get(d),n=p=>esc(names[p]);
+    if(isWeekend(d))return v.morning===v.evening?withWho('Завтра',v.morning)+'.':`Завтра зранку <b>${n(v.morning)}</b>, увечері <b>${n(v.evening)}</b>.`;
+    return`Завтра відвозить <b>${n(v.morning)}</b>, забирає <b>${n(v.evening)}</b>.`;
+  };
+
+  function answer(){
+    const v=get(NOW),weekend=isWeekend(NOW),long=p=>names[p].length>8?'long':'';
+    const stop=(p,verb,text)=>`<div class="stop parent-${p}">${verb?`<small>${verb}</small>`:''}<b class="${long(p)}"><span class="shape"></span>${text||esc(names[p])}</b></div>`;
+    const single=weekend&&v.morning===v.evening;
+    const inner=single?stop(v.morning,'',WITH[names[v.morning]]?`Сьогодні ${WITH[names[v.morning]]}`:`Сьогодні: ${esc(names[v.morning])}`)
+      :`${stop(v.morning,weekend?'Зранку':'Зранку відвозить')}<span class="link" aria-hidden="true"></span>${stop(v.evening,weekend?'Увечері':'Увечері забирає')}`;
+    return`<section class="answer"><p class="when">Сьогодні, ${WDL[dow(NOW)]} ${num(NOW)} ${GEN[+NOW.slice(5,7)-1]} · Дитина</p>
+      <h2 class="route ${single?'one':''}">${inner}</h2>
+      ${desk?'':`<p class="next">${tomorrowText()}<br>${nextText()}</p>`}</section>`;
+  }
+
+  function cell(d,part,fut,label){
+    const real=get(d),v=fut[d]||real,p=v[part],past=d<NOW;
+    const sel=selection();
+    let selected=false;
+    if(sel&&sel.days.includes(d)){
+      const pt=sel.weekendOnly||s.who==='base'?'all':s.part;
+      selected=isWeekend(d)||pt==='all'||pt===part;
+    }
+    const isCh=changed(d,v,part)||(label&&changed(d,v,'evening'));
+    const cls=['cell','parent-'+p,names[p].length>9&&'long',past&&'past',isCh&&'changed',selected&&'selected',fut[d]&&fut[d][part]!==real[part]&&'preview',d===NOW&&isWeekend(d)&&'now'].filter(Boolean).join(' ');
+    const what=isWeekend(d)?'весь день':part==='morning'?'зранку відвозить':'увечері забирає';
+    const split=label&&v.morning!==v.evening;
+    const nm=split?`${names[v.morning]} / ${names[v.evening]}`:names[p];
+    return`<button type="button" class="${cls}" data-k="c${d}${part}" data-cell="${d}" data-part="${part}" aria-pressed="${selected}" aria-label="${WDL[dow(d)]} ${short(d)}, ${what} ${esc(nm)}${isCh?', змінено вручну':''}${fut[d]?', ще не збережено':''}">
+      <span class="shape"></span>${label&&!desk?`<small>${label}</small>`:''}<span class="name">${esc(nm)}</span></button>`;
+  }
+  function node(d,pos,fut){
+    const v=fut[d]||get(d),y=add(d,-1),prev=(fut[y]||get(y)).evening;
+    if(pos==='mid')return v.morning!==v.evening?'<i class="node mid" title="Передача"></i>':'';
+    return prev!==v.morning?'<i class="node top" title="Передача"></i>':'';
+  }
+  function talk(d){
+    const list=s.comments[d]||[],unread=list.some(c=>c.a!==1&&!c.read);
+    return`<button type="button" class="talk" data-k="t${d}" data-act="comments" data-d="${d}" aria-label="Коментарі за ${short(d)}: ${list.length}${unread?', є непрочитаний':''}"><span class="bubble ${list.length?'has':''} ${unread?'unread':''}">${list.length||''}</span></button>`;
+  }
+
+  function weeks(){return[0,1].map(i=>add(MONDAY,(s.offset+i)*7));}
+  const title=()=>range(weeks()[0],add(weeks()[1],6));
+
+  function ribbon(){
+    const fut=future();let h='';
+    for(const mon of weeks()){
+      for(let i=0;i<5;i++){
+        const d=add(mon,i);
+        h+=`<div class="row ${i?'':'week-start'} ${d===NOW?'today':''}">
+          <div class="date">${WD[dow(d)]}<b>${num(d)}</b></div>
+          <div style="position:relative;display:grid">${node(d,'top',fut)}${cell(d,'morning',fut)}</div>
+          <div style="position:relative;display:grid">${node(d,'mid',fut)}${cell(d,'evening',fut)}</div>${talk(d)}</div>`;
+      }
+      const sa=add(mon,5),su=add(mon,6),cd=(s.comments[su]||[]).length?su:sa;
+      h+=`<div class="row ${sa===NOW||su===NOW?'today':''}"><div class="date">вихідні<b>${num(sa)}–${num(su)}</b></div>
+        <div style="position:relative;display:grid">${node(sa,'top',fut)}${cell(sa,'morning',fut,'сб')}</div>
+        <div style="position:relative;display:grid">${node(su,'top',fut)}${cell(su,'morning',fut,'нд')}</div>${talk(cd)}</div>`;
+    }
+    return h;
+  }
+
+  function score(){
+    const fut=future(),days=weeks().flatMap(m=>[0,1,2,3,4,5,6].map(i=>add(m,i)));
+    let h=`<div class="lane" style="grid-row:1"></div><div class="lane" style="grid-row:2"><b>Ранок</b>відвозить</div><div class="lane" style="grid-row:3"><b>Вечір</b>забирає</div><div class="lane" style="grid-row:4">Коментарі</div>`;
+    days.forEach((d,i)=>{
+      const col=`grid-column:${i+2}`,ws=i===7?'ws':'';
+      h+=`<div class="date ${ws} ${d===NOW?'today':''}" style="${col};grid-row:1">${WD[dow(d)]}<b>${num(d)}</b></div>`;
+      if(isWeekend(d))h+=`<div class="wrap ${ws}" style="${col};grid-row:2/4">${node(d,'top',fut)}${cell(d,'morning',fut,WD[dow(d)])}</div>`;
+      else h+=`<div class="wrap ${ws}" style="${col};grid-row:2">${node(d,'top',fut)}${cell(d,'morning',fut)}</div><div class="wrap ${ws}" style="${col};grid-row:3">${node(d,'mid',fut)}${cell(d,'evening',fut)}</div>`;
+      h+=`<div class="wrap ${ws}" style="${col};grid-row:4;display:grid">${talk(d)}</div>`;
+    });
+    return`<div class="score">${h}</div>`;
+  }
+
+  const legend=()=>`<div class="legend">
+    <span><span class="shape parent-1"></span>${esc(names[1])}</span><span><span class="shape parent-2"></span>${esc(names[2])}</span>
+    <span><i class="n"></i>передача</span><span><i class="m"></i>змінено</span>
+    ${!desk&&s.offset?'<button type="button" data-act="home" data-k="home">До сьогодні</button>':!desk?'<span style="margin-left:auto">Торкнись, щоб змінити</span>':''}</div>`;
+
+  const head=(h,close,focus)=>`<div class="sheet-head"><h3 ${focus?'tabindex="-1" data-k="title"':''}>${h}</h3>${close?`<button type="button" class="x" data-act="close" data-k="x" aria-label="Закрити">×</button>`:''}</div>`;
+
+  const toast=()=>s.toast?`<div class="toast" role="status"><p>${s.toast.text}</p>${s.toast.undo?'<button type="button" class="undo" data-act="undo" data-k="undo">Скасувати</button>':''}<button type="button" data-act="untoast" data-k="untoast" aria-label="Закрити повідомлення">×</button></div>`:'';
+
+  function editor(){
+    const sel=selection();
+    const weekend=sel.weekendOnly,one=sel.from===sel.to;
+    const title=one?`${WD[dow(sel.from)]} ${short(sel.from)}${weekend?'':', '+PARTS[s.part].toLowerCase()}`:`${range(sel.from,sel.to)} · ${sel.days.length} ${sel.days.length<5?'дні':'днів'}`;
+    const manual=sel.days.some(d=>changed(d,get(d),'morning')||changed(d,get(d),'evening'));
+    const fut=future(),dis=s.busy?'disabled':'';
+    const btn=(act,val,cur,inner,cls='')=>`<button type="button" class="${cls}" data-act="${act}" data-v="${val}" data-k="${act}${val}" aria-pressed="${cur}" ${dis}>${inner}</button>`;
+    let result='';
+    if(s.who!==null){
+      const diff=sel.days.filter(d=>fut[d].morning!==get(d).morning||fut[d].evening!==get(d).evening);
+      if(!diff.length)result='Графік уже такий.';
+      else if(one){const v=fut[sel.from];result=weekend&&v.morning===v.evening?`Стане: весь день ${esc(names[v.morning])}.`:`Стане: зранку <b>${esc(names[v.morning])}</b>, увечері <b>${esc(names[v.evening])}</b>.`}
+      else result=s.who==='base'?'Повернеться звичний графік.':s.part==='all'||weekend?`Увесь час: <b>${esc(names[s.who])}</b>.`:`Зранку <b>${esc(names[s.part==='morning'?s.who:other(s.who)])}</b>, увечері <b>${esc(names[s.part==='evening'?s.who:other(s.who)])}</b> щодня.`;
+      if(diff.length&&s.who!=='base'&&!weekend&&s.part!=='all')result+=` Друга частина дня теж зміниться: ${s.part==='morning'?'вечір':'ранок'} буде за іншим із вас.`;
+    }
+    const top=head(title,true,true)+(desk?'':toast());
+    const commentsBtn=one?`<button type="button" class="plain" data-act="comments" data-d="${sel.from}" data-k="ec" ${dis} style="margin-left:auto">Коментарі дня</button>`:'';
+    if(s.multi)return top+`<div class="body"><p role="status">Торкнись останнього дня на стрічці.</p><button type="button" class="outline" data-act="single" data-k="multi">Лише один день</button></div>`;
+    const list=s.who==='base'?`<ul class="days" aria-label="Що вийде по днях">${sel.days.map(d=>`<li>${WD[dow(d)]} ${short(d)}: зранку <b>${esc(names[fut[d].morning])}</b>, увечері <b>${esc(names[fut[d].evening])}</b></li>`).join('')}</ul>`:'';
+    return top+`<div class="body">
+      <div class="actions"><button type="button" class="plain" data-act="multi" data-k="multi" ${dis}>Кілька днів</button>${commentsBtn}</div>
+      ${weekend?'':`<div class="seg" role="group" aria-label="Частина дня">${Object.keys(PARTS).map(k=>btn('part',k,s.part===k,PARTS[k])).join('')}</div>`}
+      <p class="label">З ким дитина</p>
+      <div class="seg" role="group" aria-label="З ким дитина">${[1,2].map(p=>btn('who',p,s.who===p,`<span class="shape"></span>${esc(names[p])}`,'parent-'+p)).join('')}</div>
+      ${manual?`<button type="button" class="outline" data-act="who" data-v="base" data-k="whobase" aria-pressed="${s.who==='base'}" ${dis} ${s.who==='base'?'style="background:var(--ink);color:#fff"':''}>Повернути звичний на ${one?'весь день':'всі дні'}</button>`:''}
+      ${result?`<p class="result" role="status">${result} <span class="note">Поки не збережено.</span></p>`:''}
+      ${list}
+      ${s.error?`<p class="err" role="alert">${esc(s.error)}</p>`:''}
+      <div class="actions stick">
+        ${s.who!==null?`<button type="button" class="primary" data-act="save" data-k="save" ${dis}>${s.busy?'Зберігаємо…':s.error?'Спробувати ще раз':'Зберегти'}</button>`:''}
+        <button type="button" class="plain" data-act="close" data-k="cancel" ${dis}>Не міняти</button>
+      </div></div>`;
+  }
+
+  function comments(){
+    const d=s.cday,list=s.comments[d]||[];
+    const pair=isWeekend(d)?(dow(d)===6?[d,add(d,1)]:[add(d,-1),d]):null;
+    const q=list.find(c=>c.id===s.reply);
+    return`<div class="body">
+      ${pair?`<div class="seg">${pair.map(x=>`<button type="button" data-act="comments" data-d="${x}" data-k="p${x}" aria-pressed="${x===d}">${WD[dow(x)]} ${short(x)}</button>`).join('')}</div>`:''}
+      ${list.length?`<ul class="plainlist">${list.map(c=>`<li class="comment parent-${c.a}">
+        <header><b><span class="shape"></span>${esc(names[c.a])}</b><span>${c.time}${c.edited?' · змінено':''}</span></header>
+        ${c.quote?`<p class="note">У відповідь: ${esc(c.quote)}</p>`:''}
+        ${s.editing===c.id?`<label class="field">Текст коментаря<textarea rows="2" data-model="editText" data-k="edit">${esc(s.editText)}</textarea></label><div class="actions"><button type="button" class="outline" data-act="saveEdit" data-k="se">Зберегти зміни</button><button type="button" class="plain" data-act="cancelEdit">Скасувати</button></div>`:`<p>${esc(c.text)}</p>`}
+        <div class="receipt">${c.read?`<span>✓ Прочитано · ${c.read}</span>`:c.a===1?'<span>Очікує підтвердження</span>':`<button type="button" class="outline" data-act="read" data-id="${c.id}" data-k="r${c.id}">Позначити прочитаним</button>`}
+          <button type="button" class="plain" data-act="reply" data-id="${c.id}" data-k="re${c.id}">Відповісти</button>
+          ${c.a===1&&s.editing!==c.id?`<button type="button" class="plain" data-act="edit" data-id="${c.id}" data-k="e${c.id}">Редагувати</button><button type="button" class="plain" data-act="del" data-id="${c.id}" data-k="d${c.id}" style="color:var(--bad)">${s.deleting===c.id?'Точно видалити?':'Видалити'}</button>`:''}</div></li>`).join('')}</ul>`
+      :`<p>На цей день ще немає коментарів.</p>`}
+      ${q?`<p class="note">Відповідь на: ${esc(q.text)} <button type="button" class="plain" data-act="noreply">Скасувати відповідь</button></p>`:''}
+      <label class="field">${q?'Відповідь':'Новий коментар'}<textarea rows="2" maxlength="2000" data-model="draft" data-k="draft">${esc(s.draft)}</textarea></label>
+      <button type="button" class="${desk?'outline':'primary'}" data-act="send" data-k="send">${q?'Надіслати відповідь':'Додати коментар'}</button></div>`;
+  }
+
+  const history=()=>`<div class="body"><ul class="plainlist">${s.history.map(e=>{const a=e.changes[0].day,b=e.changes[e.changes.length-1].day;return`<li class="entry"><b>${e.who===1?'Змінив':'Змінила'} ${person(e.who)} · ${range(a,b)}</b><p class="note">Збережено ${e.saved}</p>
+    ${e.changes.map(c=>`<p>${WD[dow(c.day)]} ${short(c.day)}${c.bm!==c.am?` · зранку: ${esc(names[c.bm])} → ${esc(names[c.am])}`:''}${c.be!==c.ae?` · увечері: ${esc(names[c.be])} → ${esc(names[c.ae])}`:''}</p>`).join('')}</li>`}).join('')}</ul></div>`;
+
+  const settings=()=>`<div class="body">
+    <div><b style="font:700 18px var(--num)">Приходять у Telegram</b><p class="note">Нагадування, зміни графіка й нові коментарі.</p></div>
+    <div class="actions"><button type="button" class="outline" data-act="fake" data-v="Тест у черзі. Прийде в Telegram протягом хвилини." data-k="test">Надіслати тест</button><button type="button" class="plain">Підключити інший Telegram</button><button type="button" class="plain">Відключити</button></div>
+    ${s.note?`<p class="note" role="status">${s.note}</p>`:''}
+    <div class="channel"><button type="button" class="outline" data-act="reminder" data-k="rem" aria-pressed="${s.reminder}">${s.reminder?'☑':'☐'} Нагадувати про школу напередодні</button>
+      <label class="field">Коли нагадувати<input type="time" value="${s.time}" data-model="time" data-k="time"></label></div>
+    <div class="channel"><b>Цей пристрій: про запас</b><p class="note">Якщо Telegram підключений, сповіщення йдуть туди, а не сюди.</p><button type="button" class="outline">Увімкнути на цьому пристрої</button></div>
+    <div class="channel"><p class="note">Ти увійшов як ${esc(names[1])}.</p><button type="button" class="outline">Вийти</button></div></div>`;
+
+  const titles={comments:()=>`Коментарі · ${WD[dow(s.cday)]} ${short(s.cday)}`,history:()=>'Історія змін',settings:()=>'Сповіщення'};
+  const sheets={comments,history,settings};
+
+  const bar=()=>`<header class="bar"><span class="brand"><i aria-hidden="true"></i>X-space</span>
+    <button type="button" data-act="open" data-v="history" data-k="h">Історія</button><button type="button" data-act="open" data-v="settings" data-k="n">Сповіщення</button></header>`;
+
+  function screen(){
+    if(opts.screen==='login')return`<div class="login"><span class="brand"><i aria-hidden="true"></i>X-space</span><h2>Сімейний<br>календар</h2><div class="track" aria-hidden="true"><i></i><b></b><i></i></div>
+      <label class="field">Email<input type="email" autocomplete="off"></label><label class="field">Пароль<input type="password" autocomplete="off"></label>
+      <button type="button" class="primary">Увійти</button><button type="button" class="outline">Увійти через Google</button></div>`;
+    if(opts.screen==='loading')return`<div class="app" aria-busy="true">${bar()}<section class="answer"><p class="when" role="status">Завантажуємо календар…</p><div class="skel" style="height:44px;margin:8px 0"></div><div class="skel" style="height:14px;width:70%"></div></section><div style="padding-top:8px">${'<div class="row"><div></div><div class="skel" style="margin:1px"></div><div class="skel" style="margin:1px"></div><div></div></div>'.repeat(9)}</div></div>`;
+    if(opts.screen==='fail')return`<div class="app">${bar()}<div class="center" role="alert"><div class="track" style="width:100%" aria-hidden="true"><i style="background:var(--line)"></i><b></b><i style="background:none;border-top:3px dashed var(--line);height:0"></i></div><h2>Не вдалося завантажити графік</h2><p>Перевір інтернет і спробуй ще раз. Нічого не змінено.</p><button type="button" class="primary">Оновити</button></div></div>`;
+    if(desk){
+      const sel=selection();
+      return`<div class="app">${bar()}<div class="top">${answer()}<div class="tomorrow"><p>${tomorrowText()}</p><p>${nextText()}</p></div></div>
+      <div class="main"><div>
+      <div class="score-tools"><button type="button" class="outline" data-act="shift" data-v="-1" data-k="prev" aria-label="Попередній тиждень">‹</button><h3>${title()}</h3><button type="button" class="outline" data-act="shift" data-v="1" data-k="next" aria-label="Наступний тиждень">›</button>${s.offset?'<button type="button" class="plain" data-act="home" data-k="home">До сьогодні</button>':''}${legend()}</div>
+      ${score()}
+      <div class="below"><section class="panel">${head(titles.comments())}${comments()}</section>
+        <section class="panel">${head('Історія змін')}${history()}</section></div></div>
+      <aside class="side" aria-label="Зміна графіка">${toast()}<section class="panel">${sel?editor():head('Змінити графік')+'<div class="body"><p>Натисни клітинку на стрічці. Для кількох днів натисни «Кілька днів» і останній день або протягни мишею.</p></div>'}</section></aside></div>
+      ${s.sheet==='settings'?`<aside class="drawer" aria-label="Сповіщення">${head('Сповіщення',true)}${settings()}</aside>`:''}</div>`;
+    }
+    const sh=s.sheet?`<div class="sheet tall" role="dialog" aria-label="${titles[s.sheet]()}">${head(titles[s.sheet](),true)}${toast()}${sheets[s.sheet]()}</div>`
+      :s.sel?`<div class="sheet edit" role="dialog" aria-label="Зміна графіка">${editor()}</div>`:'';
+    return`<div class="app">${bar()}${answer()}
+      <div class="head"><button type="button" class="nav" data-act="shift" data-v="-1" data-k="prev" aria-label="Попередній тиждень, зараз ${title()}">‹</button><span><b>Ранок</b>відвозить</span><span><b>Вечір</b>забирає</span><button type="button" class="nav" data-act="shift" data-v="1" data-k="next" aria-label="Наступний тиждень, зараз ${title()}">›</button></div>
+      <div class="ribbon">${ribbon()}</div>${sh?'':toast()}${legend()}</div>${sh}`;
+  }
+
+  function render(){
+    const rib=root.querySelector('.ribbon'),top=rib?rib.scrollTop:0;
+    const sh=root.querySelector('.sheet'),shTop=sh?sh.scrollTop:0;
+    const active=root.contains(document.activeElement)?document.activeElement.dataset.k:null;
+    root.innerHTML=screen();
+    const r=root.querySelector('.ribbon'),n=root.querySelector('.sheet');
+    if(r){
+      const row=r.querySelector('.row.today'),over=r.scrollHeight-r.clientHeight;
+      const at=row?row.getBoundingClientRect().top-r.getBoundingClientRect().top:0;
+      const want=pinned?top:over>0?at:0;
+      const pad=over>0?Math.min(want,at)+r.clientHeight-r.scrollHeight:0;
+      if(pad>0){const x=document.createElement('div');x.style.height=pad+'px';r.append(x)}
+      r.scrollTop=want;pinned=true;
+      if(n&&s.sel&&!s.sheet){
+        const spacer=document.createElement('div');spacer.style.height=n.offsetHeight+'px';r.append(spacer);
+        const c=r.querySelector(`[data-cell="${s.sel.b?s.sel.b.d:s.sel.a.d}"]`);
+        if(c){const cr=c.getBoundingClientRect(),limit=n.getBoundingClientRect().top,rt=r.getBoundingClientRect().top;
+          if(s.multi)r.scrollTop+=cr.top-rt;
+          else if(cr.bottom>limit-4)r.scrollTop+=cr.bottom-limit+4;else if(cr.top<rt)r.scrollTop-=rt-cr.top+4;}
+      }
+    }
+    if(n&&s.sheet)n.scrollTop=shTop;
+    if(active){const el=root.querySelector(`[data-k="${active}"]`);if(el)el.focus({preventScroll:true})}
+  }
+
+  const focusKey=k=>{const el=root.querySelector(`[data-k="${k}"]`);if(el)el.focus({preventScroll:true})};
+  function close(){
+    s.sel=null;s.who=null;s.sheet=null;s.error='';s.editing=null;s.reply=null;s.multi=false;s.note='';render();
+    if(lastKey)focusKey(lastKey);
+  }
+  function pick(d,part){
+    if(s.busy)return;
+    s.error='';s.sheet=null;
+    const sel=s.sel;
+    if(sel&&s.multi){
+      s.multi=false;
+      if(d!==sel.a.d){sel.b={d,part};s.part='all'}else{sel.b=null;if(sel.a.part!==part)s.part='all'}
+    }else if(sel&&!sel.b&&sel.a.d===d&&(sel.a.part===part||isWeekend(d))){close();return}
+    else{s.sel={a:{d,part}};s.part=isWeekend(d)?'all':part;s.who=null}
+    lastKey='c'+d+part;render();focusKey('title');
+  }
+  function save(){
+    s.busy=true;s.error='';render();
+    setTimeout(()=>{
+      const sel=selection(),fut=future(),prev=JSON.parse(JSON.stringify(s.over)),changes=[];
+      for(const d of sel.days){
+        const b=get(d),a=fut[d];
+        if(a.morning!==b.morning||a.evening!==b.evening)changes.push({day:d,bm:b.morning,am:a.morning,be:b.evening,ae:a.evening});
+        if(a.morning===base(d).morning&&a.evening===base(d).evening)delete s.over[d];else s.over[d]=a;
+      }
+      s.busy=false;s.multi=false;const label=range(sel.from,sel.to);s.sel=null;s.who=null;
+      if(changes.length){s.history.unshift({who:1,saved:'25 груд',changes});s.toast={text:`Збережено: ${label}. ${esc(names[2])} отримає сповіщення.`,undo:{prev,changes}}}
+      else if(!s.toast)s.toast={text:'Графік уже такий.'};
+      render();
+      const u=root.querySelector('.undo');if(u)u.focus({preventScroll:true});
+    },600);
+  }
+
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!root.contains(b))return;
+    if(b.dataset.cell){if(drag&&drag.moved){drag=null;return}pick(b.dataset.cell,b.dataset.part);return}
+    const {act,v,d}=b.dataset,id=+b.dataset.id,list=s.comments[s.cday]||[],c=list.find(x=>x.id===id);
+    if(!act)return;
+    if(act!=='del')s.deleting=null;
+    if(act==='close'){close();return}
+    if(act==='save'){save();return}
+    if(act==='shift'){s.offset+=+v;if(!s.multi){s.sel=null;s.who=null}}
+    else if(act==='home'){s.offset=0;pinned=false}
+    else if(act==='multi'){s.multi=true;render();focusKey(lastKey);return}
+    else if(act==='single'){s.multi=false;render();focusKey('title');return}
+    else if(act==='part'){s.part=v}
+    else if(act==='who'){s.who=v==='base'?'base':+v;s.error=''}
+    else if(act==='open'){lastKey=b.dataset.k;s.sheet=v;s.sel=null;s.who=null;s.multi=false;s.note=''}
+    else if(act==='comments'){if(!s.sel)lastKey=b.dataset.k;s.cday=d;s.reply=null;s.editing=null;if(!desk){s.sheet='comments';s.sel=null;s.who=null;s.multi=false}}
+    else if(act==='read'){c.read='25 груд, 15:02'}
+    else if(act==='reply'){s.reply=id;render();root.querySelector('[data-k=draft]').focus();return}
+    else if(act==='noreply'){s.reply=null}
+    else if(act==='edit'){s.editing=id;s.editText=c.text}
+    else if(act==='cancelEdit'){s.editing=null}
+    else if(act==='saveEdit'){if(s.editText.trim()){c.text=s.editText.trim();c.edited=true;s.editing=null}}
+    else if(act==='del'){if(s.deleting===id){s.comments[s.cday]=list.filter(x=>x.id!==id);s.deleting=null}else s.deleting=id}
+    else if(act==='send'){
+      if(!s.draft.trim()){root.querySelector('[data-k=draft]').focus();return}
+      const q=list.find(x=>x.id===s.reply);
+      s.comments[s.cday]=[...list,{id:nextId++,a:1,time:'25 груд, 15:02',text:s.draft.trim(),quote:q&&q.text}];s.draft='';s.reply=null}
+    else if(act==='undo'){
+      const u=s.toast.undo;s.over=u.prev;s.who=null;
+      s.history.unshift({who:1,saved:'25 груд',changes:u.changes.map(x=>({day:x.day,bm:x.am,am:x.bm,be:x.ae,ae:x.be}))});
+      s.toast={text:`Повернуто як було. ${esc(names[2])} отримає сповіщення.`}}
+    else if(act==='untoast'){s.toast=null}
+    else if(act==='fake'){s.note=v}
+    else if(act==='reminder'){s.reminder=!s.reminder}
+    render();
+    if(act==='open'||(act==='comments'&&!desk)){const x=root.querySelector('[data-k=x]');if(x)x.focus({preventScroll:true})}
+  });
+  root.addEventListener('input',e=>{const m=e.target.dataset.model;if(m)s[m]=e.target.value});
+  root.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&(s.sel||s.sheet)&&!s.busy){close();return}
+    const box=!desk&&!s.multi&&root.querySelector('.sheet');
+    if(e.key!=='Tab'||!box)return;
+    const items=[...box.querySelectorAll('button:not(:disabled),input,textarea')];
+    if(!items.length)return;
+    const i=items.indexOf(document.activeElement),next=i<0?(e.shiftKey?items.length-1:0):(i+(e.shiftKey?-1:1)+items.length)%items.length;
+    e.preventDefault();items[next].focus();
+  });
+  root.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-cell]');drag=c&&e.pointerType==='mouse'&&e.button===0?{d:c.dataset.cell,part:c.dataset.part,moved:false}:null});
+  root.addEventListener('pointerup',e=>{
+    const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cell]');
+    if(drag&&c&&root.contains(c)&&c.dataset.cell!==drag.d){
+      drag.moved=true;s.multi=false;s.sel={a:{d:drag.d,part:drag.part},b:{d:c.dataset.cell,part:c.dataset.part}};s.part='all';s.who=null;s.sheet=null;lastKey='c'+drag.d+drag.part;render();focusKey('title');drag=null;
+    }
+  });
+  render();
+}
+
+App(document.getElementById('live'));
+App(document.getElementById('desk'),{desk:true});
+const long={1:'Олександр-Володимир',2:'Олександра-Вікторія'};
+const picked=extra=>({sel:{a:{d:'2026-12-28',part:'evening'}},part:'evening',who:2,...extra});
+[
+  ['Завантаження',{screen:'loading'}],
+  ['Сьогодні субота',{today:'2026-12-26'}],
+  ['Не вдалося завантажити',{screen:'fail'}],
+  ['Збереження',{state:picked({busy:true})}],
+  ['Помилка збереження',{state:picked({error:'Не вдалося зберегти. Графік не змінено.'})}],
+  ['Кілька днів: вигляд до збереження',{state:{sel:{a:{d:'2026-12-28',part:'morning'},b:{d:'2026-12-31',part:'evening'}},part:'all',who:1}}],
+  ['День без коментарів',{state:{sheet:'comments',cday:'2026-12-23'}}],
+  ['Довгі імена',{names:long}],
+  ['Вхід',{screen:'login'}]
+].forEach(([label,opts])=>{
+  const f=document.createElement('figure');f.className='state';
+  f.innerHTML=`<figcaption>${label}</figcaption><div class="phone"></div>`;
+  document.getElementById('states').append(f);
+  App(f.lastChild,opts);
+});
+</script>
+</body>
+</html>

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { messageOf, supabase } from './api.ts'
-import { dateLabel } from './schedule.ts'
+import { supabase } from './api.ts'
+import type { Photos } from './api.ts'
+import { Face } from './avatar.tsx'
+import { Icon } from './icons.tsx'
+import { actionError } from './notification-state.ts'
 import type { Member, Parent } from './schedule.ts'
 
 const PAGE_SIZE = 100
@@ -16,17 +19,23 @@ type DayComment = {
   reply_to: number | null
 }
 
+export type CommentDraft = {
+  text: string
+  replyTo?: number
+  request?: { body: string; replyTo: number | undefined; id: string }
+  edit?: { id: number; editedAt: string | null; original: string; body: string }
+}
+
+export const emptyDraft: CommentDraft = { text: '' }
+
+export const hasUnsavedText = (draft: CommentDraft) =>
+  Boolean(draft.text.trim() || (draft.edit && draft.edit.body.trim() !== draft.edit.original))
+
 export function commentDayFromLocation() {
   const day = new URLSearchParams(window.location.search).get('comments')
   if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day.startsWith('0000')) return undefined
   const date = new Date(day + 'T00:00:00Z')
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === day ? day : undefined
-}
-
-export async function fetchCommentCounts(family: string, week: string) {
-  const { data, error } = await supabase!.rpc('calendar_comment_counts', { p_family: family, p_week: week })
-  if (error) throw error
-  return new Map<string, number>((data ?? []).map((row: { day: string; count: number }) => [row.day, Number(row.count)]))
 }
 
 async function fetchComments(family: string, day: string): Promise<DayComment[]> {
@@ -47,52 +56,50 @@ const commentTime = new Intl.DateTimeFormat('uk-UA', {
   timeZone: 'Europe/Kyiv', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 })
 
-function ReplyQuote({ comment, author }: { comment: DayComment; author: string | undefined }) {
-  return <><strong>{author}</strong><span className="quote-excerpt">{comment.body}</span></>
-}
-
-export function DayComments({ family, day, members, parent, onBack, onDraftChange }: {
+export function DayComments({ family, day, members, photos, parent, draft, onDraft, reveal, onChanged }: {
   family: string
   day: string
   members: Member[]
+  photos: Photos
   parent: Parent
-  onBack: () => void
-  onDraftChange: (hasDraft: boolean) => void
+  draft: CommentDraft
+  onDraft: (day: string, update: (draft: CommentDraft) => CommentDraft) => void
+  reveal: boolean
+  onChanged: () => void
 }) {
   const [comments, setComments] = useState<DayComment[]>()
-  const [draft, setDraft] = useState('')
-  const [replyTo, setReplyTo] = useState<number>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
-  const [editor, setEditor] = useState<{ id: number; editedAt: string | null; body: string }>()
   const [working, setWorking] = useState<number>()
-  const [actionError, setActionError] = useState<{ id: number; message: string }>()
-  const heading = useRef<HTMLHeadingElement>(null)
+  const [failure, setFailure] = useState<{ id: number; message: string }>()
+  const [menu, setMenu] = useState<number>()
+  const [deleting, setDeleting] = useState<number>()
+  const section = useRef<HTMLElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
-  const pending = useRef<{ body: string; replyTo: number | undefined; id: string }>(undefined)
+  const focusNext = useRef<string>(undefined)
   const refreshRequest = useRef(0)
   const byId = new Map(comments?.map(comment => [comment.id, comment]))
+  const { replyTo, edit } = draft
   const replyTarget = replyTo === undefined ? undefined : byId.get(replyTo)
   const replyUnavailable = replyTo !== undefined && !replyTarget
-  const authorName = (comment: DayComment) => members.find(member => member.parent === comment.author)?.label
-  const editedComment = editor && byId.get(editor.id)
-  const hasDraft = Boolean(draft.trim() || (editor && editedComment && editor.body.trim() !== editedComment.body))
+  const authorName = (comment: DayComment) => members.find(member => member.parent === comment.author)?.label ?? ''
+  const change = (values: Partial<CommentDraft>) => onDraft(day, current => ({ ...current, ...values }))
+  const loaded = comments !== undefined
 
   useEffect(() => {
-    onDraftChange(hasDraft)
-    return () => onDraftChange(false)
-  }, [hasDraft, onDraftChange])
+    const node = section.current
+    const body = node?.closest('.sheet-body')
+    if (reveal && node && body) body.scrollTop += node.getBoundingClientRect().top - body.getBoundingClientRect().top
+  }, [reveal, loaded])
 
   useEffect(() => {
-    heading.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    if (replyTo === undefined) return
-    composer.current?.focus({ preventScroll: true })
-    composer.current?.scrollIntoView({ block: 'center' })
-  }, [replyTo])
+    const node = focusNext.current && document.getElementById(focusNext.current)
+    if (!node || node.matches(':disabled')) return
+    focusNext.current = undefined
+    node.focus()
+    if (node instanceof HTMLTextAreaElement) node.setSelectionRange(node.value.length, node.value.length)
+  })
 
   const refresh = useCallback(async () => {
     const request = ++refreshRequest.current
@@ -103,7 +110,9 @@ export function DayComments({ family, day, members, parent, onBack, onDraftChang
         setLoadError('')
       }
     } catch (reason) {
-      if (request === refreshRequest.current) setLoadError(messageOf(reason))
+      if (request === refreshRequest.current) {
+        setLoadError(actionError(reason, 'Не вдалося завантажити коментарі. Перевір інтернет.'))
+      }
     }
   }, [family, day])
 
@@ -118,147 +127,181 @@ export function DayComments({ family, day, members, parent, onBack, onDraftChang
     }
   }, [refresh])
 
+  useEffect(() => {
+    if (comments && edit && !comments.some(comment => comment.id === edit.id)) change({ edit: undefined })
+  }, [comments])
+
+  async function reload() {
+    await refresh()
+    onChanged()
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const body = draft.trim()
+    const body = draft.text.trim()
     if (!body || busy || replyUnavailable) return
-    if (pending.current?.body !== body || pending.current.replyTo !== replyTo) {
-      pending.current = { body, replyTo, id: crypto.randomUUID() }
-    }
+    const request = draft.request?.body === body && draft.request.replyTo === replyTo
+      ? draft.request : { body, replyTo, id: crypto.randomUUID() }
+    change({ request })
     setBusy(true)
     setError('')
     try {
       const { error } = await supabase!.rpc('add_calendar_comment', {
-        p_family: family, p_day: day, p_body: body, p_request: pending.current.id, p_reply_to: replyTo ?? null,
+        p_family: family, p_day: day, p_body: body, p_request: request.id, p_reply_to: replyTo ?? null,
       })
       if (error) throw error
-      pending.current = undefined
-      setDraft('')
-      setReplyTo(undefined)
-      await refresh()
+      onDraft(day, current => current.request?.id !== request.id ? current : {
+        ...current,
+        request: undefined,
+        ...(current.text.trim() === body ? { text: '', replyTo: undefined } : {}),
+      })
+      focusNext.current = 'comment-text'
+      await reload()
     } catch (reason) {
-      setError(messageOf(reason))
-      await refresh()
+      setError(actionError(reason, 'Не вдалося надіслати. Текст лишився в полі, спробуй ще раз.'))
+      await reload()
     } finally {
       setBusy(false)
     }
   }
 
-  function replyToComment(comment: DayComment) {
-    if (replyTo === comment.id) {
-      composer.current?.focus()
-      return
-    }
-    setReplyTo(comment.id)
-    setError('')
-  }
-
   async function changeComment(comment: DayComment, action: 'delete' | 'read' | { body: string; editedAt: string | null }) {
     if (working !== undefined) return
-    if (action === 'delete' && !window.confirm('Видалити цей коментар?')) return
     setWorking(comment.id)
-    setActionError(undefined)
+    setFailure(undefined)
     try {
       const params = { p_family: family, p_comment: comment.id, p_edited_at: comment.edited_at }
       const { error } = typeof action === 'object'
         ? await supabase!.rpc('edit_calendar_comment', { ...params, p_body: action.body.trim(), p_edited_at: action.editedAt })
         : await supabase!.rpc(action === 'delete' ? 'delete_calendar_comment' : 'confirm_calendar_comment_read', params)
       if (error) throw error
-      if (typeof action === 'object') setEditor(undefined)
-      if (action === 'delete') setComments(previous => previous?.filter(item => item.id !== comment.id))
-      await refresh()
+      if (typeof action === 'object') change({ edit: undefined })
+      if (action === 'delete') {
+        setComments(previous => previous?.filter(item => item.id !== comment.id))
+        setDeleting(undefined)
+      }
+      focusNext.current = action === 'delete' ? 'comment-text' : 'more-' + comment.id
+      await reload()
     } catch (reason) {
-      setActionError({ id: comment.id, message: messageOf(reason) })
-      await refresh()
+      setDeleting(undefined)
+      setFailure({ id: comment.id, message: actionError(reason, 'Не вдалося виконати дію. Перевір інтернет і спробуй ще раз.') })
+      await reload()
     } finally {
       setWorking(undefined)
     }
   }
 
-  return <section className="day-comments" aria-labelledby="comments-heading">
-    <button type="button" className="quiet" onClick={onBack}>← До календаря</button>
-    <div className="comments-heading">
-      <p className="overline">{dateLabel(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <h1 id="comments-heading" ref={heading} tabIndex={-1}>Коментарі</h1>
-    </div>
-    <form className="card comments-form" onSubmit={submit}>
-      {replyTo !== undefined && <div className="reply-target">
-        <div className="reply-quote">{replyTarget
-          ? <ReplyQuote comment={replyTarget} author={authorName(replyTarget)} />
-          : 'Коментар видалено'}</div>
-        <button className="quiet" type="button" disabled={busy} onClick={() => {
-          setReplyTo(undefined)
-          setError('')
-          composer.current?.focus({ preventScroll: true })
-        }}>Скасувати відповідь</button>
-      </div>}
-      <label>{replyTo === undefined ? 'Новий коментар' : 'Відповідь'}
-        <textarea ref={composer} value={draft} onChange={event => setDraft(event.target.value)}
-          rows={3} maxLength={2000} required disabled={busy} />
-      </label>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button className="primary" disabled={busy || !draft.trim() || replyUnavailable}>
-        {busy ? 'Додаємо…' : replyTo === undefined ? 'Додати коментар' : 'Надіслати відповідь'}
-      </button>
-    </form>
+  function quote(id: number) {
+    const original = byId.get(id)
+    if (!original) return <div className="quote">Коментар видалено</div>
+    return <button className="quote" type="button" onClick={() => document.getElementById('comment-' + id)?.focus()}>
+      <b>{authorName(original)}</b><span>{original.body}</span>
+    </button>
+  }
+
+  return <section className="comments" aria-labelledby="comments-heading" ref={section}>
+    <h3 id="comments-heading">Коментарі</h3>
     {loadError && <p role="alert" className="error">{loadError}</p>}
-    {!comments && !loadError && <p role="status">Завантажуємо коментарі…</p>}
-    {comments?.length === 0 && !loadError && <p>На цей день ще немає коментарів.</p>}
+    {!comments && !loadError && <p className="empty" role="status">Завантажуємо коментарі…</p>}
+    {comments?.length === 0 && !loadError && <p className="empty">На цей день ще немає коментарів.</p>}
     {!!comments?.length && <ul className="comment-list" aria-label="Коментарі за день">
       {comments.map(comment => {
-        const original = comment.reply_to === null ? undefined : byId.get(comment.reply_to)
-        return <li className="card comment-entry" key={comment.id} id={'comment-' + comment.id} tabIndex={-1}>
-          <div>
-            <strong className={'comment-author parent-' + comment.author}>
-              {authorName(comment)}
-            </strong>
-            <time dateTime={comment.created_at}>{commentTime.format(new Date(comment.created_at))}</time>
-            {comment.edited_at && <time dateTime={comment.edited_at}
-              title={commentTime.format(new Date(comment.edited_at))}>Змінено</time>}
-          </div>
-          {original ? <button className="reply-quote quote-link" type="button"
-            onClick={() => document.getElementById('comment-' + original.id)?.focus()}>
-            <ReplyQuote comment={original} author={authorName(original)} />
-          </button> : comment.reply_to !== null && <aside className="reply-quote">Коментар видалено</aside>}
-          {editor?.id === comment.id ? <form className="comment-editor" onSubmit={event => {
-            event.preventDefault()
-            void changeComment(comment, editor)
-          }}>
-            <label>Текст коментаря
-              <textarea autoFocus rows={3} maxLength={2000} required value={editor.body}
-                disabled={working === comment.id} onChange={event => setEditor({ ...editor, body: event.target.value })} />
-            </label>
-            <div className="comment-actions">
-              <button className="primary" disabled={working !== undefined || !editor.body.trim() ||
-                (editor.body.trim() === comment.body && editor.editedAt === comment.edited_at)}>Зберегти</button>
-              <button className="quiet" type="button" disabled={working === comment.id} onClick={() => {
-                setEditor(undefined)
-                setActionError(undefined)
-              }}>Скасувати</button>
-            </div>
-          </form> : <p>{comment.body}</p>}
-          <footer className="comment-receipt">
-            {comment.read_at ? <span className="comment-read">
-              ✓ Прочитано · <time dateTime={comment.read_at}>{commentTime.format(new Date(comment.read_at))}</time>
-            </span> : comment.author === parent ? <span>Очікує підтвердження</span> :
-              <button type="button" className="quiet" disabled={working !== undefined} onClick={() => changeComment(comment, 'read')}>
-                {working === comment.id ? 'Зберігаємо…' : 'Позначити прочитаним'}
+        const own = comment.author === parent
+        const time = commentTime.format(new Date(comment.created_at))
+        const editing = edit?.id === comment.id ? edit : undefined
+        return <li className="comment" key={comment.id} id={'comment-' + comment.id} tabIndex={-1}>
+          <span className={'who parent-' + comment.author} aria-hidden="true"><Face name={authorName(comment)} photo={photos[comment.author]} /></span>
+          <div className="comment-main">
+            <header>
+              <b>{authorName(comment)}</b><time dateTime={comment.created_at}>{time}</time>
+              {comment.edited_at && <> · <time dateTime={comment.edited_at}
+                title={commentTime.format(new Date(comment.edited_at))}>Змінено</time></>}
+            </header>
+            {comment.reply_to !== null && quote(comment.reply_to)}
+            {editing ? <form className="comment-editor" onSubmit={event => {
+              event.preventDefault()
+              void changeComment(comment, editing)
+            }}>
+              <textarea id={'edit-' + comment.id} aria-label="Текст коментаря" rows={3} maxLength={2000} required
+                value={editing.body} disabled={working === comment.id}
+                onChange={event => change({ edit: { ...editing, body: event.target.value } })} />
+              <div className="actions">
+                <button className="ghost" type="button" disabled={working === comment.id} onClick={() => {
+                  change({ edit: undefined })
+                  setFailure(undefined)
+                  focusNext.current = 'more-' + comment.id
+                }}>Скасувати</button>
+                <button className="primary" disabled={working !== undefined || !editing.body.trim() ||
+                  (editing.body.trim() === comment.body && editing.editedAt === comment.edited_at)}>
+                  {working === comment.id ? 'Зберігаємо…' : 'Зберегти'}
+                </button>
+              </div>
+            </form> : <p className="comment-body">{comment.body}</p>}
+            {comment.read_at
+              ? <p className="state">✓ Прочитано · <time dateTime={comment.read_at}>{commentTime.format(new Date(comment.read_at))}</time></p>
+              : own ? <p className="state">Очікує підтвердження</p>
+              : <button type="button" className="quiet read" disabled={working !== undefined} onClick={() => void changeComment(comment, 'read')}>
+                <Icon name="check" />{working === comment.id ? 'Зберігаємо…' : 'Позначити прочитаним'}
               </button>}
-            {editor?.id !== comment.id && <div className="comment-actions">
-              <button type="button" className="quiet" disabled={busy} onClick={() => replyToComment(comment)}>Відповісти</button>
-              {comment.author === parent && <>
-                <button type="button" className="quiet" disabled={working !== undefined || Boolean(editor)} onClick={() => {
-                  setActionError(undefined)
-                  setEditor({ id: comment.id, body: comment.body, editedAt: comment.edited_at })
-                }}>Редагувати</button>
-                <button type="button" className="quiet comment-delete" disabled={working !== undefined}
-                  onClick={() => changeComment(comment, 'delete')}>Видалити</button>
-              </>}
+            {deleting === comment.id && <div className="confirm" role="alertdialog" aria-label="Видалити коментар?">
+              <b>Видалити цей коментар?</b>
+              <div className="actions">
+                <button id={'keep-' + comment.id} className="ghost" type="button" disabled={working !== undefined} onClick={() => {
+                  setDeleting(undefined)
+                  focusNext.current = 'more-' + comment.id
+                }}>Залишити</button>
+                <button className="ghost delete" type="button" disabled={working !== undefined}
+                  onClick={() => void changeComment(comment, 'delete')}>Видалити</button>
+              </div>
             </div>}
-            {actionError?.id === comment.id && <p className="error" role="alert">{actionError.message}</p>}
-          </footer>
+            {failure?.id === comment.id && <p className="error" role="alert">{failure.message}</p>}
+          </div>
+          {!editing && <button id={'more-' + comment.id} className="icon more" type="button" aria-expanded={menu === comment.id}
+            aria-label={'Дії з коментарем: ' + authorName(comment) + ', ' + time}
+            onClick={() => setMenu(menu === comment.id ? undefined : comment.id)}>…</button>}
+          {menu === comment.id && !editing && <div className="comment-actions">
+            <button className="ghost" type="button" disabled={busy} onClick={() => {
+              setMenu(undefined)
+              setError('')
+              change({ replyTo: comment.id })
+              focusNext.current = 'comment-text'
+            }}>Відповісти</button>
+            {own && <>
+              <button className="ghost" type="button" disabled={working !== undefined || Boolean(edit)} onClick={() => {
+                setMenu(undefined)
+                setFailure(undefined)
+                change({ edit: { id: comment.id, editedAt: comment.edited_at, original: comment.body, body: comment.body } })
+                focusNext.current = 'edit-' + comment.id
+              }}>Редагувати</button>
+              <button className="ghost delete" type="button" disabled={working !== undefined} onClick={() => {
+                setMenu(undefined)
+                setDeleting(comment.id)
+                focusNext.current = 'keep-' + comment.id
+              }}>Видалити</button>
+            </>}
+          </div>}
         </li>
       })}
     </ul>}
+    {replyTo !== undefined && <div className="replying">
+      {replyTarget ? <div className="quote"><b>{authorName(replyTarget)}</b><span>{replyTarget.body}</span></div>
+        : <div className="quote">{comments ? 'Коментар видалено' : 'Відповідь'}</div>}
+      <button className="icon" type="button" aria-label="Скасувати відповідь" disabled={busy} onClick={() => {
+        change({ replyTo: undefined })
+        setError('')
+        composer.current?.focus({ preventScroll: true })
+      }}><Icon name="close" /></button>
+    </div>}
+    {error && <p role="alert" className="error">{error}</p>}
+    <form className="composer" onSubmit={submit}>
+      <textarea id="comment-text" ref={composer} rows={1} maxLength={2000} required disabled={busy} value={draft.text}
+        aria-label={replyTo === undefined ? 'Новий коментар' : 'Відповідь'}
+        placeholder={replyTo === undefined ? 'Новий коментар' : 'Відповідь'}
+        onChange={event => change({ text: event.target.value })} />
+      <button className="send" disabled={busy || !draft.text.trim() || replyUnavailable}
+        aria-label={busy ? 'Додаємо…' : replyTo === undefined ? 'Додати коментар' : 'Надіслати відповідь'}>
+        <Icon name="send" />
+      </button>
+    </form>
   </section>
 }

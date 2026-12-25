@@ -59,8 +59,7 @@ function FeedbackMessage({ feedback, plain }: { feedback?: Feedback; plain?: boo
   return feedback ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'error' : plain ? undefined : 'done'}>{feedback.text}</p> : null
 }
 
-export function NotificationPanel({ telegram }: { telegram: Telegram }) {
-  const [expanded, setExpanded] = useState(false)
+export function useNotifications(telegram: Telegram, enabled: boolean, open: boolean) {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
   const [active, setActive] = useState<boolean>()
   const [loaded, setLoaded] = useState(false)
@@ -75,8 +74,6 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
   const reminderEdited = useRef(false)
   const reminderVersion = useRef(0)
   const deviceVersion = useRef(0)
-  const where = useRef<HTMLDivElement>(null)
-  const seenConnections = useRef(telegram.connections)
   const ios = isIOS()
   const onHomeScreen = window.matchMedia('(display-mode: standalone)').matches ||
     ('standalone' in navigator && navigator.standalone === true)
@@ -84,6 +81,7 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
   const device: DeviceState = !supported ? 'unsupported' : active === undefined ? 'unknown' : active ? 'on' : 'off'
 
   useEffect(() => {
+    if (!enabled) return
     let current = true
 
     async function load() {
@@ -116,10 +114,10 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
       if (current) setLoadFailed(true)
     })
     return () => { current = false }
-  }, [supported, expanded, loadAttempt])
+  }, [enabled, supported, open, loadAttempt])
 
   useEffect(() => {
-    if (!supported || !expanded) return
+    if (!supported || !open) return
     let current = true
 
     async function register() {
@@ -132,13 +130,7 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
       if (current) setDeviceFeedback({ text: messageOf(error), error: true })
     })
     return () => { current = false }
-  }, [supported, expanded])
-
-  useEffect(() => {
-    if (seenConnections.current === telegram.connections) return
-    seenConnections.current = telegram.connections
-    if (!document.activeElement?.matches('input, textarea, select')) where.current?.focus()
-  }, [telegram.connections])
+  }, [supported, open])
 
   async function run(kind: NonNullable<typeof busy>, report: (feedback?: Feedback) => void, action: () => Promise<void>, success: string) {
     setBusy(kind)
@@ -219,8 +211,45 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
   }
 
   const { check } = telegram
+
+  return {
+    ios, onHomeScreen, supported, device, registration, active, loaded, applicationKey, reminders, time, busy,
+    loadFailed, deviceFeedback, reminderFeedback, toggleDevice, testNotification, saveReminder,
+    summary: summaryLine(check, device, telegram.waiting),
+    changeReminders(value: boolean) {
+      editReminder()
+      setReminders(value)
+    },
+    changeTime(value: string) {
+      editReminder()
+      setTime(value)
+    },
+    retry() {
+      setLoadFailed(false)
+      setLoadAttempt(attempt => attempt + 1)
+    },
+  }
+}
+
+export function NotificationSettingsView({ telegram, notifications }: {
+  telegram: Telegram
+  notifications: ReturnType<typeof useNotifications>
+}) {
+  const {
+    ios, onHomeScreen, supported, device, registration, active, loaded, applicationKey, reminders, time, busy,
+    loadFailed, deviceFeedback, reminderFeedback, toggleDevice, testNotification, saveReminder,
+  } = notifications
+  const where = useRef<HTMLDivElement>(null)
+  const seenConnections = useRef(telegram.connections)
+
+  useEffect(() => {
+    if (seenConnections.current === telegram.connections) return
+    seenConnections.current = telegram.connections
+    if (!document.activeElement?.matches('input, textarea, select')) where.current?.focus()
+  }, [telegram.connections])
+
+  const { check } = telegram
   const connected = check.state === 'ready' && check.settings.connected
-  const summary = summaryLine(check, device, telegram.waiting)
   const status = check.state === 'ready' ? whereStatus(check.settings, device, telegram.waiting) : undefined
   const loading = check.state === 'loading' || (!loaded && !loadFailed)
   const deviceDisabled = busy !== undefined || !registration || !applicationKey
@@ -267,12 +296,8 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
     <FeedbackMessage feedback={deviceFeedback} plain />
   </>
 
-  return <details className="card notification-panel" onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>
-      <span className="sum-title">Сповіщення</span>
-      {summary && <span className={summary.warn ? 'sum-sub warn' : 'sum-sub'}>{summary.text}</span>}
-    </summary>
-    {expanded && (loading && check.state !== 'hidden' ? <>
+  return <div className="notifications">
+    {loading && check.state !== 'hidden' ? <>
       <p role="status">Завантажуємо налаштування…</p>
       <div className="skeleton" aria-hidden="true"><i /><i /><i /></div>
     </> : <>
@@ -289,20 +314,17 @@ export function NotificationPanel({ telegram }: { telegram: Telegram }) {
       <TelegramChannel telegram={telegram} device={device} />
       {check.state === 'hidden' ? currentDevice : deviceChannel}
       {loaded && <form className="notification-form" onSubmit={saveReminder}>
-        <label className="reminder-toggle"><input type="checkbox" checked={reminders} onChange={event => { editReminder(); setReminders(event.target.checked) }} />
+        <label className="reminder-toggle"><input type="checkbox" role="switch" checked={reminders} onChange={event => notifications.changeReminders(event.target.checked)} />
           Нагадувати напередодні про школу
         </label>
-        {reminders && <label>Час за Києвом<input type="time" value={time} onChange={event => { editReminder(); setTime(event.target.value) }} required /></label>}
+        {reminders && <label>Час за Києвом<input type="time" value={time} onChange={event => notifications.changeTime(event.target.value)} required /></label>}
         <button className="quiet" disabled={busy !== undefined}>Зберегти нагадування</button>
         <FeedbackMessage feedback={reminderFeedback} plain={check.state === 'hidden'} />
       </form>}
       {loadFailed && <>
         <p role="alert" className="error">Не вдалося завантажити налаштування. Перевір інтернет.</p>
-        <div className="row"><button type="button" className="quiet" onClick={() => {
-          setLoadFailed(false)
-          setLoadAttempt(attempt => attempt + 1)
-        }}>Спробувати ще раз</button></div>
+        <div className="row"><button type="button" className="quiet" onClick={notifications.retry}>Спробувати ще раз</button></div>
       </>}
-    </>)}
-  </details>
+    </>}
+  </div>
 }

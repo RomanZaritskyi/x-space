@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { assignmentsForDay, calendarDay, localNow, momentLabel, ownerAt, parentsForEdit, slotsBetween, transferPeriod, weekStart } from '../src/schedule.ts'
+import { localNow, momentLabel, ownerAt, slotsBetween, weekStart } from '../src/schedule.ts'
 import type { Family } from '../src/schedule.ts'
 
 const family: Family = {
@@ -33,41 +33,10 @@ test('тиждень і час рахуються за Києвом, включ�
   assert.equal(weekStart('2026-12-06'), '2026-11-30')
 })
 
-test('шкільна передача та перенесення показують частину дня без години', () => {
-  const [school, moved] = slotsBetween(family, [
-    { slot_date: '2026-12-09', parent: null, starts_at: '2026-12-10T08:30:00' },
-  ], '2026-12-07', '2026-12-09')
-  assert.match(momentLabel(school.start, transferPeriod(school)), /увечері$/)
-  assert.match(momentLabel(moved.start, transferPeriod(moved)), /зранку$/)
-  assert.doesNotMatch(momentLabel(school.start, transferPeriod(school)) + momentLabel(moved.start, transferPeriod(moved)), /\d{2}:\d{2}/)
-})
-
-test('тиждень показує обох батьків у день передачі й одного в інші дні', () => {
-  const slots = slotsBetween(family, [], '2026-12-02', '2026-12-09')
-  assert.deepEqual(assignmentsForDay(slots, '2026-12-06').map(({ parent, period }) => [parent, period]), [[1, '']])
-  assert.deepEqual(assignmentsForDay(slots, '2026-12-07').map(({ parent, period }) => [parent, period]), [
-    [1, 'зранку'], [2, 'увечері'],
-  ])
-})
-
-
-test('пряме редагування діє лише на вибраний день і частину дня', () => {
-  const slots = slotsBetween(family, [], '2026-11-30', '2026-12-14')
-  const thursday = calendarDay(slots, '2026-12-10', {
-    day: '2026-12-10', morning_parent: 2, evening_parent: null,
-  })
-  assert.equal(thursday.morning, 2)
-  assert.equal(thursday.evening, 1)
-  assert.deepEqual(thursday.assignments.map(({ period, parent }) => [period, parent]), [
-    ['зранку', 2], ['увечері', 1],
-  ])
-  assert.equal(calendarDay(slots, '2026-12-11').evening, 2)
-})
-
-
-test('редагування ранку або вечора автоматично призначає іншого з батьків на другу частину дня', () => {
-  assert.deepEqual(parentsForEdit('morning', 1), { morning: 1, evening: 2 })
-  assert.deepEqual(parentsForEdit('evening', 1), { morning: 2, evening: 1 })
-  assert.deepEqual(parentsForEdit('evening', 2), { morning: 1, evening: 2 })
-  assert.deepEqual(parentsForEdit('all', 2), { morning: 2, evening: 2 })
+test('перенесення показує частину дня без години', () => {
+  const morning = momentLabel('2026-12-10T08:30')
+  const evening = momentLabel('2026-12-09T19:00')
+  assert.match(morning, /зранку$/)
+  assert.match(evening, /увечері$/)
+  assert.doesNotMatch(morning + evening, /\d{2}:\d{2}/)
 })

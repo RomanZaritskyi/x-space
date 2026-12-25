@@ -30,13 +30,6 @@ export const weekday = (date: string) => new Date(dateValue(date)).getUTCDay()
 export const weekStart = (date: string) => addDays(date, -((weekday(date) + 6) % 7))
 export const otherParent = (parent: Parent): Parent => parent === 1 ? 2 : 1
 
-export function parentsForEdit(part: EditPart, parent: Parent) {
-  return {
-    morning: part === 'evening' ? otherParent(parent) : parent,
-    evening: part === 'morning' ? otherParent(parent) : parent,
-  }
-}
-
 const kyivClock = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -59,7 +52,6 @@ export function periodAt(value: string): DayPeriod {
   return hour < 17 ? 'вдень' : 'увечері'
 }
 
-export const transferPeriod = (slot: Slot): DayPeriod => slot.moved ? periodAt(slot.start) : 'увечері'
 export const momentLabel = (value: string, period = periodAt(value)) =>
   shortDate(value.slice(0, 10)) + ' · ' + period
 
@@ -86,35 +78,4 @@ export function slotsBetween(family: Family, overrides: Override[], start: strin
 
 export function ownerAt(slots: Slot[], at: string): Parent | undefined {
   return slots.findLast(slot => slot.start <= at)?.parent
-}
-
-
-export function assignmentsForDay(slots: Slot[], date: string) {
-  const handoffs = slots.filter(slot => slot.start.slice(0, 10) === date)
-  const priorParent = ownerAt(slots, addDays(date, -1) + 'T23:59')
-  const assignments = handoffs.map(slot => ({
-    key: slot.date,
-    parent: slot.parent,
-    period: transferPeriod(slot),
-  }))
-  if (!priorParent) return assignments
-
-  const period = handoffs.length === 0 ? '' : handoffs[0].moved ? 'до передачі' : 'зранку'
-  return [{ key: 'before', parent: priorParent, period }, ...assignments]
-}
-
-
-export function calendarDay(slots: Slot[], date: string, override?: DayOverride) {
-  const morning = override?.morning_parent ?? ownerAt(slots, date + 'T11:59')
-  const evening = override?.evening_parent ?? ownerAt(slots, date + 'T23:59')
-  if (!override || !morning || !evening) return { morning, evening, assignments: assignmentsForDay(slots, date) }
-
-  const assignments = morning === evening
-    ? [{ key: 'all', parent: morning, period: '' }]
-    : [{ key: 'morning', parent: morning, period: 'зранку' }, { key: 'evening', parent: evening, period: 'увечері' }]
-  return { morning, evening, assignments }
-}
-
-export function rangeLabel(from: string, to: string) {
-  return from === to ? shortDate(from) : shortDate(from) + ' – ' + shortDate(to)
 }

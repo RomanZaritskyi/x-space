@@ -17,6 +17,7 @@
   "dependencies": {
     "@block65/webcrypto-web-push": "2.0.0",
     "@supabase/supabase-js": "^2.102.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
