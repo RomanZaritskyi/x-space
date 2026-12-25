@@ -1,13 +1,5 @@
 import { buildPushPayload } from '@block65/webcrypto-web-push'
-
-const messages = {
-  change: 'Графік оновлено.',
-  comment: 'Новий коментар у календарі.',
-  school_morning: 'Завтра зранку ти відвозиш дитину до школи.',
-  school_evening: 'Завтра ввечері ти забираєш дитину зі школи.',
-  school_both: 'Завтра ти відвозиш дитину до школи й забираєш її ввечері.',
-  test: 'Сповіщення X-space працюють.',
-}
+import { messages } from '../_shared/messages.js'
 
 export function allowedPushEndpoint(value) {
   const url = URL.canParse(value) ? new URL(value) : null

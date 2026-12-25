@@ -17,7 +17,7 @@ enabled = false
 [studio]
 enabled = false
 
-[inbucket]
+[local_smtp]
 enabled = false
 
 [storage]
@@ -42,3 +42,13 @@ enable_signup = false
 verify_jwt = false
 entrypoint = "./functions/send-push/index.js"
 import_map = "./functions/send-push/deno.json"
+
+[functions.telegram-webhook]
+verify_jwt = false
+entrypoint = "./functions/telegram-webhook/index.js"
+import_map = "./functions/telegram-webhook/deno.json"
+
+[functions.send-telegram]
+verify_jwt = false
+entrypoint = "./functions/send-telegram/index.js"
+import_map = "./functions/send-telegram/deno.json"

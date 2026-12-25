@@ -7,6 +7,7 @@ import { AppUpdate } from './app-update.tsx'
 import { CalendarEditor, CalendarHistory } from './calendar-editing.tsx'
 import { commentDayFromLocation, DayComments, fetchCommentCounts } from './calendar-comments.tsx'
 import { disconnectPushOnSignOut, NotificationPanel, updatePushWorker } from './notifications.tsx'
+import { useTelegram } from './telegram-notifications.tsx'
 import { addDays, calendarDay, dateLabel, localNow, rangeLabel, slotsBetween, weekday, weekStart } from './schedule.ts'
 import type { Parent } from './schedule.ts'
 import './style.css'
@@ -109,6 +110,7 @@ function Dashboard({ email }: { email: string }) {
   const commentTrigger = useRef<string>(undefined)
   const [commentCounts, setCommentCounts] = useState<{ week: string; counts: Map<string, number> }>()
   const familyId = calendar?.family.id
+  const telegram = useTelegram(Boolean(familyId))
 
   async function load() {
     const request = ++generation.current
@@ -301,7 +303,7 @@ function Dashboard({ email }: { email: string }) {
             </details>
           </section>
           <div className="workspace-side">
-            <NotificationPanel />
+            <NotificationPanel telegram={telegram} />
             <CalendarHistory calendar={calendar} />
           </div>
         </div>

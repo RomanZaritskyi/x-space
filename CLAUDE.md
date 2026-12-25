@@ -19,7 +19,8 @@
 - `src/main.tsx` — `App`, `Login`, `Dashboard`.
 - `src/schedule.ts` — розрахунок графіка. Чисті функції без React і мережі.
 - `src/api.ts` — клієнт Supabase, завантаження календаря, зміна графіка.
-- `src/calendar-editing.tsx`, `src/calendar-comments.tsx`, `src/notifications.tsx`, `src/app-update.tsx` — окремі фічі. Коментарі та сповіщення викликають Supabase самі, повз `api.ts`.
+- `src/calendar-editing.tsx`, `src/calendar-comments.tsx`, `src/notifications.tsx`, `src/telegram-notifications.tsx`, `src/app-update.tsx` — окремі фічі. Коментарі та сповіщення викликають Supabase самі, повз `api.ts`.
+- `src/notification-state.ts` — чисті функції, які вибирають стан і тексти картки «Сповіщення».
 - Роутера й state-бібліотеки немає. День відкритих коментарів зберігається в URL: `?comments=YYYY-MM-DD`.
 - Дані оновлюються опитуванням раз на 15 секунд і при поверненні до вікна. Realtime не використовується.
 - Локальні імпорти пишемо з розширенням: `./schedule.ts`. Без нього не працюють тести в Node.
@@ -30,7 +31,7 @@
 - Клієнт має лише `select` на таблиці, доступ обмежує RLS через `xspace_private.is_member`. Усі зміни йдуть через RPC-функції `security definer` із `set search_path = ''`.
 - `security definer` обходить RLS, тому кожна функція, що змінює дані, сама перевіряє права користувача. Для нової функції треба явно зробити `revoke` від `public, anon` і `grant execute` потрібній ролі.
 - У `calendar_comments` і `family_members` права на читання видані на окремі колонки. Для нової колонки потрібен свій `grant select (...)`.
-- Схема `xspace_private` не відкрита через API. Там пристрої, черга й ключі сповіщень.
+- Схема `xspace_private` не відкрита через API. Там пристрої, прив’язки Telegram, черги й ключі сповіщень.
 - Тексти помилок у `raise exception` бачить користувач, тому вони українською.
 
 ## Правила графіка
@@ -49,11 +50,15 @@
 
 ## Сповіщення
 
-- Тригери на `calendar_edits` і `calendar_comments` додають записи в `xspace_private.push_deliveries`.
-- Раз на хвилину Supabase Cron викликає Edge Function `send-push`. Вона забирає чергу через `claim_push_deliveries` і записує результат через `finish_push_deliveries`.
-- Шкільні нагадування додає в чергу `queue_school_reminders`, її викликає `claim_push_deliveries`.
-- Новий вид сповіщення треба додати в обмеження `push_deliveries_kind_check` і в `messages` у `supabase/functions/send-push/delivery.js`.
-- У локальному Docker немає ні Cron, ні Edge Functions, тому черга там не розсилається.
+- Черг дві: `xspace_private.push_deliveries` і `xspace_private.telegram_deliveries`. Якщо в користувача підключений Telegram, запис іде лише туди, інакше на його push-пристрої. Канал вибирає SQL під час додавання в чергу.
+- Записи додають тригери на `calendar_edits` і `calendar_comments` та функція `queue_school_reminders`. Її викликають обидві `claim_*_deliveries`.
+- Раз на хвилину Supabase Cron викликає Edge Functions `send-push` і `send-telegram`. Кожна забирає свою чергу через `claim_*_deliveries` і записує результат через `finish_*_deliveries`.
+- Якщо Telegram не прийняв повідомлення або його відключили, `copy_telegram_to_push` переносить запис у push. Записи, які ніхто не забрав 5 хвилин, переносить `claim_push_deliveries`. Тестові повідомлення не переносяться.
+- `telegram-webhook` приймає `/start` з одноразовим кодом і блокування бота.
+- Тексти сповіщень лежать у `supabase/functions/_shared/messages.js`. Новий вид треба додати туди й в обмеження `kind` обох черг.
+- Токен бота й секрет webhook зберігаються лише в секретах Edge Functions.
+- У локальному Docker немає ні Cron, ні Edge Functions, тому черги там не розсилаються. Ім’я бота локально вигадане: `local_test`.
+- Повний план і контракт: `docs/architecture/telegram-notifications.md`.
 
 ## Env-файли
 
@@ -61,3 +66,23 @@
 - `.env.local` перезаписує `npm run setup:local`, вручну його не редагуємо.
 - `.env.production.local` — адреса хмарного Supabase і публічний ключ для деплою.
 - Змінні з префіксом `VITE_` потрапляють у браузер, секретів там бути не може.
+
+## Агенти
+
+Агенти описані в `.claude/agents`. Оркестратором є основна сесія: вона ділить роботу, дає завдання, передає результати між агентами й перевіряє підсумок. Агенти не викликають одне одного.
+
+- `arch-design` — проєктує архітектуру фічі та контракт між базою і клієнтом у `docs/architecture/`. Код не пише.
+- `ui-design` — робить HTML-макети інтерфейсу в `design/`.
+- `uiux-critic` — критикує вигляд і зручність макетів та готових екранів. Архітектуру коду не оцінює, файли не змінює.
+- `backend` — `supabase/`, `scripts/`, `compose.yaml`.
+- `frontend` — `src/`, `public/`, `index.html`, `vite.config.ts`.
+
+Порядок для нової фічі з інтерфейсом:
+
+1. `ui-design` створює макет, `uiux-critic` його перевіряє. Блокери й серйозні проблеми повертаються агенту `ui-design`.
+2. `arch-design` готує план: дані, контракт RPC, розподіл роботи.
+3. Користувач погоджує макет і план.
+4. `backend` і `frontend` реалізують їх за спільним контрактом. Якщо контракт довелося змінити, `backend` повідомляє основній сесії, а вона передає це `frontend`.
+5. `uiux-critic` перевіряє готовий екран, основна сесія запускає тести та збірку.
+
+Зайві кроки пропускаємо: для невеликої зміни лише в SQL потрібен тільки `backend`. Агент не бачить розмови, тому в завданні треба вказати мету, потрібні файли, контракт і критерій готовності. `backend` і `frontend` можна запускати паралельно, лише коли контракт уже погоджено. Commit, push і PR робить тільки основна сесія.

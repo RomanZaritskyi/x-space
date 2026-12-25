@@ -169,6 +169,48 @@ form button { justify-self: start; }
 .notification-form .reminder-toggle { display: flex; align-items: center; gap: 7px; }
 .notification-form .reminder-toggle > input { width: auto; padding: 0; margin: 0; accent-color: var(--green); }
 .notification-form input[type=time] { width: fit-content; }
+.notification-panel summary { min-height: 40px; display: grid; grid-template-columns: minmax(0,1fr) 12px; align-content: center; column-gap: 8px; list-style: none; }
+.notification-panel summary::-webkit-details-marker { display: none; }
+.notification-panel summary::after { content: ''; grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+.notification-panel[open] summary::after { transform: rotate(225deg); }
+.sum-title { grid-column: 1; }
+.sum-sub { grid-column: 1; font-weight: 400; font-size: .83rem; color: var(--muted); }
+.sum-sub.warn { color: #5c4305; font-weight: 700; }
+.sum-sub.warn::before { content: '! '; }
+.notification-panel[open] .sum-sub { display: none; }
+.where { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid; overflow-wrap: anywhere; }
+.where > div { min-width: 0; }
+.where.ok { background: #e5ead9; border-color: #c9d3bb; color: var(--green); }
+.where.warn { background: #f6eed3; border-color: #cdb974; border-style: dashed; color: #4e3b05; }
+.where strong { display: block; font-family: Georgia, "Noto Serif", serif; font-weight: 500; font-size: 1.12rem; line-height: 1.22; }
+.where-detail { display: block; margin-top: 3px; font-size: .83rem; }
+.where-mark { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: .85rem; border: 1.5px solid currentColor; }
+.channel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.notification-panel button, .notification-panel .button { white-space: normal; min-height: 40px; }
+.button:focus-visible { outline: 3px solid #5b826a; outline-offset: 2px; }
+.button { font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid transparent; text-decoration: none; text-align: center; }
+.wide { width: 100%; }
+.textbtn { margin-top: 4px; padding-inline: 0; background: transparent; color: var(--green); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.danger { background: #842f25; color: #fffefa; font-weight: 700; }
+.notification-panel p.muted { color: var(--muted); font-size: .8rem; }
+.notification-panel p.risk { border-left: 3px solid #842f25; padding-left: 9px; }
+.notification-panel p.done { padding: 8px 10px; border-radius: 9px; background: #e5ead9; color: var(--green); }
+.steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; font-size: .85rem; }
+.steps li { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 8px; align-items: center; }
+.num { width: 24px; height: 24px; border: 1.5px solid var(--green); border-radius: 6px; display: grid; place-items: center; font-weight: 700; color: var(--green); }
+.notification-panel p.waiting { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); }
+.spinner { flex: 0 0 auto; margin-top: 3px; width: 13px; height: 13px; border: 2px solid var(--line); border-top-color: var(--green); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+.notification-form .reminder-toggle { min-height: 40px; }
+.notification-form .reminder-toggle > input { width: 18px; height: 18px; flex: 0 0 auto; }
+.notification-form input[type=time] { min-height: 40px; }
+.notification-form p { margin-top: 0; }
+.skeleton { display: grid; gap: 8px; margin-top: 12px; }
+.skeleton i { height: 14px; border-radius: 6px; background: #ecece2; }
+.skeleton i:first-child { height: 58px; }
+.skeleton i:last-child { width: 60%; }
 
 .day { flex-direction: column; gap: 4px; }
 .day-comment {

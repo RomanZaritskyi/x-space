@@ -71,6 +71,9 @@ applyMigration('202612070002_comment_read_receipts.sql', "select to_regprocedure
 applyMigration('202612080001_edit_calendar_comments.sql', "select to_regprocedure('public.edit_calendar_comment(uuid,bigint,text,timestamptz)') is not null")
 applyMigration('202612080002_calendar_comment_replies.sql', "select to_regprocedure('public.add_calendar_comment(uuid,date,text,uuid,bigint)') is not null")
 applyMigration('202612080003_calendar_comment_push.sql', "select to_regprocedure('xspace_private.notify_calendar_comment()') is not null")
+applyMigration('202612250001_telegram_notifications.sql', "select to_regclass('xspace_private.telegram_links') is not null")
+execFileSync('psql', [db, '-X', '-v', 'ON_ERROR_STOP=1', '-c',
+  "update xspace_private.telegram_runtime set bot_username = 'local_test' where bot_username is null"])
 execFileSync('psql', [db, '-Xc', "notify pgrst, 'reload schema'"])
 
 async function ensureUser(email, password) {
