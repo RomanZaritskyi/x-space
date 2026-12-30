@@ -92,10 +92,10 @@ function TodayCard({ state, other, child, names, today, count, otherCount, onDay
 
   function half(key: Half, label: string) {
     const parent = state[key]
-    return <button id={'card-' + key} className="half" type="button" aria-label={label + ': ' + names[parent] + '. Змінити'}
+    return <button id={'card-' + key} className={'half parent-' + parent} type="button" aria-label={label + ': ' + names[parent] + '. Змінити'}
       onClick={() => onDay(day, 'card-' + key, halfTarget(state, key))}>
       <small>{label}</small>
-      <span className={'big parent-' + parent}><Mark />{names[parent]}</span>
+      <span className="big"><Mark />{names[parent]}</span>
     </button>
   }
 
@@ -161,10 +161,10 @@ export function ScheduleList({ days, states, names, today, counts, selected, pic
             <CommentMark count={comments} />
           </span>
           <span className="chips">
-            {state.morning !== state.evening ? <>
+            {state.morning !== state.evening ? <span className="pair">
               <Chip parent={state.morning} names={names} prefix="Зранку" />
               <Chip parent={state.evening} names={names} prefix="Увечері" />
-            </> : isWeekend(day)
+            </span> : isWeekend(day)
               ? <Chip parent={state.morning} names={names} prefix="З дитиною" separator=": " />
               : <Chip parent={state.morning} names={names} prefix="Увесь день" />}
             {state.changed && <span className="note">{changedText(state, names)}</span>}
@@ -176,41 +176,45 @@ export function ScheduleList({ days, states, names, today, counts, selected, pic
 }
 
 export function Week({ days, states, names, today, counts, selected, picking, onDay, phone }: ViewProps & { phone: boolean }) {
+  function block(day: string, parent: Parent, half?: Half) {
+    const name = names[parent]
+    const when = half === 'morning' ? ', зранку: ' : half === 'evening' ? ', увечері: ' : ', увесь день: '
+    const id = (half ?? 'whole') + '-' + day
+    return <button key={id} id={id} className={'block parent-' + parent} type="button" title={name}
+      aria-pressed={picking ? selected(day) : undefined}
+      aria-label={longDate(day) + when + name + (picking ? pickText : '')}
+      onClick={() => onDay(day, id, half)}>
+      {half && <small>{half === 'morning' ? 'ранок' : 'вечір'}</small>}
+      <Mark />
+      <span className={name.length > 9 ? 'name longest' : name.length > 5 ? 'name long' : 'name'}>
+        <span className="full">{name}</span>
+        <span className="ini">{initial(name)}</span>
+      </span>
+    </button>
+  }
+
   return <div className="weekview">
     <p className="caption">{rangeText(days[0], days[6])}</p>
     <div className="wgrid">
       {days.map((day, index) => {
         const state = states.get(day)!
         const comments = counts?.get(day)
-        return <button key={day} id={'head-' + day} className={selected(day) ? 'whead sel' : 'whead'} type="button"
-          aria-pressed={picking ? selected(day) : undefined} aria-current={day === today ? 'date' : undefined}
-          aria-label={speechText(state, names, comments) + (picking ? pickText : '')}
-          onClick={() => onDay(day, 'head-' + day)}>
-          <span className="wd">{weekdays[index]}</span>
-          <span className={day === today ? 'daynum now' : 'daynum'}>{dayNumber(day)}</span>
-          <span className="marks"><CommentMark count={comments} /></span>
-        </button>
+        return <div key={day} className={selected(day) ? 'wday sel' : 'wday'}>
+          <button id={'head-' + day} className="whead" type="button"
+            aria-pressed={picking ? selected(day) : undefined} aria-current={day === today ? 'date' : undefined}
+            aria-label={speechText(state, names, comments) + (picking ? pickText : '')}
+            onClick={() => onDay(day, 'head-' + day)}>
+            <span className="wd">{weekdays[index]}</span>
+            <span className={day === today ? 'daynum now' : 'daynum'}>{dayNumber(day)}</span>
+            <span className="marks"><CommentMark count={comments} /></span>
+          </button>
+          <div className="wbody">
+            {state.morning === state.evening ? block(day, state.morning)
+              : halfKeys.map(half => block(day, state[half], half))}
+          </div>
+        </div>
       })}
     </div>
-    {halfKeys.map(half => <div key={half} className="bandgroup">
-      <h2 className="band">{half === 'morning' ? 'Зранку' : 'Увечері'}</h2>
-      <div className="wgrid bands">
-        {days.map(day => {
-          const state = states.get(day)!
-          const name = names[state[half]]
-          return <button key={day} id={half + '-' + day} className={'block parent-' + state[half]} type="button" title={name}
-            aria-pressed={picking ? selected(day) : undefined}
-            aria-label={longDate(day) + ', ' + (half === 'morning' ? 'зранку' : 'увечері') + ': ' + name + (picking ? pickText : '')}
-            onClick={() => onDay(day, half + '-' + day, halfTarget(state, half))}>
-            <Mark />
-            <span className={name.length > 9 ? 'name longest' : name.length > 5 ? 'name long' : 'name'}>
-              <span className="full">{name}</span>
-              <span className="ini">{initial(name)}</span>
-            </span>
-          </button>
-        })}
-      </div>
-    </div>)}
     {phone && <>
       <Legend names={names} />
       <section className="weekend">
@@ -238,11 +242,14 @@ export function Month({ days, states, names, today, counts, selected, picking, o
         aria-pressed={picking ? selected(day) : undefined}
         aria-label={speechText(state, names, comments) + (picking ? pickText : '')} onClick={() => onDay(day, 'cell-' + day)}>
         <span className={day === today ? 'n now' : 'n'}>{dayNumber(day)}</span>
-        {halfKeys.map(half => <span key={half} className={'tag parent-' + state[half] + (names[state[half]].length > 5 ? ' long' : '')}>
-          <Mark />
-          <span className="ini">{initial(names[state[half]])}</span>
-          <span className="full">{names[state[half]]}</span>
-        </span>)}
+        <span className="tags">
+          {(state.morning === state.evening ? halfKeys.slice(0, 1) : halfKeys).map(half =>
+            <span key={half} className={'tag parent-' + state[half] + (names[state[half]].length > 5 ? ' long' : '')}>
+              <Mark />
+              <span className="ini">{initial(names[state[half]])}</span>
+              <span className="full">{names[state[half]]}</span>
+            </span>)}
+        </span>
         <CommentMark count={comments} />
       </button>
     })}
